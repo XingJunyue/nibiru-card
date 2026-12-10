@@ -409,7 +409,7 @@ dialog{
 
 <div class="contact-panel" id="cp-wechat" role="dialog" aria-modal="true" aria-label="抖音" aria-hidden="true" inert>
   <div class="cp-head"><span>抖音</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
-  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" data-src="assets/douyin-qr.png?v7a" loading="lazy" decoding="async"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
+  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7a"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
 </div>
 </aside>
 
@@ -452,8 +452,6 @@ dialog{
   }
   function spawn(s,old){
     var p=panels[s],r=p.getBoundingClientRect(),k=knobXY();
-    var lazyImg=p.querySelector('img[data-src]');
-    if(lazyImg&&!lazyImg.getAttribute('src')){lazyImg.setAttribute('src',lazyImg.getAttribute('data-src'));}
     p.style.transformOrigin=anim?(k[0]-r.left)+'px '+(k[1]-r.top)+'px':'center';
     document.body.classList.add('contact-panel-open');
     if(old){var o2=panels[old];

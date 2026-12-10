@@ -256,9 +256,9 @@
   if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){schedResize(150);});}
   if(window.ResizeObserver){new ResizeObserver(function(){if(lib&&document.body.classList.contains('lib-open')){schedResize(40);}}).observe(host);}
 
-  /* 过场视频：先展示轻量的 poster 图，仅在加载超过 600ms 时才拉取过场视频，避免快网下白白传输 876 KB */
+  /* 过场视频：按下「进入展台」时就开始预取，点击后从头播放；loop 保证等待更久时无缝循环 */
   var VIDEO_SRC='assets/video/lib-enter.mp4?v1',VIDEO_POSTER='assets/video/lib-enter-poster.jpg?v1';
-  var introVid=null,introVidT=0,loadTimeout=0;
+  var introVid=null,loadTimeout=0;
   function getIntroVideo(){
     if(introVid){return introVid;}
     var v=document.createElement('video');
@@ -266,26 +266,18 @@
     v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');
     v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
     v.setAttribute('disablepictureinpicture','');v.setAttribute('aria-hidden','true');
-    v.preload='none';v.poster=VIDEO_POSTER;
+    v.preload='auto';v.poster=VIDEO_POSTER;v.src=VIDEO_SRC;
     introVid=v;return v;
   }
-  function startIntroVideo(v){
-    clearTimeout(introVidT);
-    if(isReducedMotion()){return;}
-    introVidT=setTimeout(function(){
-      if(isReducedMotion()||!v||v!==introVid||!document.body.classList.contains('lib-open')||lib){return;}
-      if(!v.getAttribute('src')){v.src=VIDEO_SRC;}
-      try{v.currentTime=0;}catch(e2){}
-      var pp=v.play();if(pp&&pp.catch){pp.catch(function(){});}
-    },4000);
-  }
   function stopIntroVideo(){
-    clearTimeout(introVidT);introVidT=0;
     if(!introVid){return;}
     try{introVid.pause();}catch(e){}
     introVid.removeAttribute('src');try{introVid.load();}catch(e){}
     introVid=null;
   }
+  ['pointerdown','touchstart','mouseenter','focus'].forEach(function(ev){
+    openBtn.addEventListener(ev,function(){if(!lib&&!isReducedMotion()){getIntroVideo();}},{passive:true,once:true});
+  });
 
   /* v6o 进入可靠性：任何一步失败（模块 / 贴图 / 模型加载失败、60 s 无进展、加载中显卡上下文丢失且 4 s 内没恢复、页面被浏览器杀掉重载）
      → 不再停在「加载超时 / 返回主页」或悄悄留在主页，而是自动重进（同画质，只是贴图并发更保守），最多 2 次；还不行才给「重试」按钮。 */
@@ -391,7 +383,10 @@
     function paintDiag(){diag.innerHTML='WebGL: '+st.webgl+'<br>引擎: '+st.engine+'<br>场景: '+st.scene+'<br>首帧: '+st.frame;}
     function setPct(p){p=Math.max(0,Math.min(100,Math.round(p)));fill.style.width=p+'%';}
     host.appendChild(ld);
-    startIntroVideo(vid);
+    if(!isReducedMotion()){
+      try{vid.currentTime=0;}catch(e2){}
+      var pp=vid.play();if(pp&&pp.catch){pp.catch(function(){});}
+    }
     var lastProgress=Date.now(),lostAt=0;
     clearInterval(loadTimeout);
     loadTimeout=setInterval(function(){
