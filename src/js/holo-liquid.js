@@ -66,11 +66,15 @@
       if(!W){cv.width=1;cv.height=1;gl.viewport(0,0,1,1);gl.uniform2f(uR,1,1);gl.uniform1f(uT,0);gl.uniform1f(uRad,0);gl.uniform1f(uDp,1);gl.drawArrays(gl.TRIANGLES,0,3);}   /* 预热：让驱动现在就把着色器编译完 */
       if(running){draw(performance.now());}
     }
-    /* v5an：图片在后台线程解码（createImageBitmap），空闲时再上传 + 生成 mipmap，不在打开窗口的那一帧做 */
-    var idle=window.requestIdleCallback||function(f){return setTimeout(f,60);};
-    fetch(SRC).then(function(r){if(!r.ok){throw 0;}return r.blob();}).then(function(bl){
-      return window.createImageBitmap?createImageBitmap(bl):new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im);};im.onerror=rej;im.src=URL.createObjectURL(bl);});
-    }).then(function(bm){idle(function(){upload(bm);},{timeout:1500});}).catch(fail);
+    /* v7a：推迟到全息窗口真正打开时才拉取底图，避免进 3D 空间时白白下载 910 KB 并在后台跑循环 */
+    var loaded=false;
+    function ensureLoaded(){
+      if(loaded){return;}
+      loaded=true;
+      fetch(SRC).then(function(r){if(!r.ok){throw 0;}return r.blob();}).then(function(bl){
+        return window.createImageBitmap?createImageBitmap(bl):new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im);};im.onerror=rej;im.src=URL.createObjectURL(bl);});
+      }).then(function(bm){upload(bm);}).catch(fail);
+    }
     var rad=24,lastD=0;
     /* v5an：尺寸用 ResizeObserver 记下来，不在每帧读布局（clientWidth / getComputedStyle 会逼浏览器同步重排） */
     function size(cw,ch){
@@ -87,15 +91,22 @@
       gl.uniform2f(uR,W,H);gl.uniform1f(uT,(now-t0)/1000);gl.uniform1f(uRad,rad*dp);gl.uniform1f(uDp,dp);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
+    function stopLoop(){if(running){running=false;cancelAnimationFrame(raf);raf=0;}}
     /* v5an：流速很慢（每秒挪不到 5%），30 帧和 60 帧肉眼看不出差别，GPU 省一半，全息窗口里的动画 / 输入更跟手 */
-    function loop(now){if(!running){return;}raf=requestAnimationFrame(loop);if(now-lastD<31){return;}lastD=now;draw(now);}
+    function loop(now){
+      if(!running||document.hidden||!document.body.classList.contains('lib-open')){stopLoop();return;}
+      raf=requestAnimationFrame(loop);if(now-lastD<31){return;}lastD=now;draw(now);
+    }
     function check(){
-      var on=holo.classList.contains('is-on')||holo.classList.contains('is-out');
-      if(on&&!running){running=true;if(!window.ResizeObserver){size(panel.offsetWidth,panel.offsetHeight);}lastD=0;raf=requestAnimationFrame(loop);}
-      else if(!on&&running){running=false;cancelAnimationFrame(raf);}
+      var visible=!document.hidden&&document.body.classList.contains('lib-open');
+      var on=visible&&(holo.classList.contains('is-on')||holo.classList.contains('is-out'));
+      if(on&&!running){ensureLoaded();running=true;if(!window.ResizeObserver){size(panel.offsetWidth,panel.offsetHeight);}lastD=0;raf=requestAnimationFrame(loop);}
+      else if(!on&&running){stopLoop();}
     }
     new MutationObserver(check).observe(holo,{attributes:true,attributeFilter:['class']});
-    cv.addEventListener('webglcontextlost',function(e){e.preventDefault();running=false;});
+    new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('visibilitychange',check);
+    cv.addEventListener('webglcontextlost',function(e){e.preventDefault();stopLoop();});
     check();
   }
   window.NIBIRU_holoLiquid=attach;
