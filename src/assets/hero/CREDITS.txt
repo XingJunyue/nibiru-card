@@ -1,0 +1,5 @@
+hero.glb — modified from VRoid Studio CC0 sample "Sakurada Fumiriya" (VRoid Project / pixiv), CC0
+  https://opengameart.org/content/vroid-studio-cc0-models  (license: CC0, see vroid.pixiv.help article 4402614652569)
+  Changes: recoloured (black suit/hair, pale skin, dark eyes, forehead mole), eye/brow shape baked from blendshapes, textures to WebP, meshopt.
+Animations: Quaternius "Universal Animation Library" (Standard), CC0 — https://opengameart.org/content/universal-animation-library
+  Retargeted offline to the VRoid humanoid skeleton.

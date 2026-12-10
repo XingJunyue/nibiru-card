@@ -1,0 +1,180 @@
+
+(function(){
+  var reduce=false;   /* v5q：电脑与手机一致，不跟随系统「减少动画」 */
+  var copy=function(btn){
+    var text=btn.getAttribute('data-copy')||'';
+    var done=function(){btn.classList.remove('is-fail');btn.classList.add('is-copied');btn.textContent='已复制';
+      window.setTimeout(function(){btn.classList.remove('is-copied');btn.textContent='复制';},2400);};
+    var fail=function(){btn.classList.remove('is-copied');btn.classList.add('is-fail');btn.textContent='复制失败';
+      window.setTimeout(function(){btn.classList.remove('is-fail');btn.textContent='复制';},2400);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}
+    else fallback();
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
+        ta.style.position='fixed';ta.style.top='-1000px';document.body.appendChild(ta);ta.select();
+        var ok=document.execCommand('copy');document.body.removeChild(ta); ok?done():fail();
+      }catch(e){fail();}
+    }
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy-btn]'),function(btn){btn.addEventListener('click',function(){copy(btn);});});
+  var dlg=document.getElementById('lightbox');
+  dlg.addEventListener('click',function(e){if(e.target===dlg){dlg.close();}});
+  var dlgClose=document.getElementById('dlg-close');
+  if(dlgClose){dlgClose.addEventListener('click',function(){dlg.close();});}
+  var qrBtn=document.getElementById('qr-open');
+  var qrSrc='assets/douyin-qr.png';
+  if(qrBtn){
+    var openQr=function(){
+      var inner=dlg.querySelector('.dialog-inner');
+      inner.innerHTML='';
+      var big=document.createElement('img');
+      big.src=qrSrc;big.alt='抖音二维码';
+      big.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:8px;background:#FFFFFF;padding:12px';
+      inner.appendChild(big);
+      var cap=document.getElementById('dlg-cap');
+      if(cap){cap.textContent='扫码关注 · 点空白处关闭';}
+      dlg.showModal();
+    };
+    qrBtn.addEventListener('click',openQr);
+    qrBtn.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openQr();}});
+  }
+})();
+
+/* 发布会区块：滚动进度驱动，三段切换 + 数字滚动；减动效直接静态显示 */
+(function(){
+  var outer=document.getElementById('stage');
+  if(!outer){return;}
+  var reduce=false;   /* v5q：电脑与手机一致，不跟随系统「减少动画」 */
+  var panels=outer.querySelectorAll('.stage-panel');
+  var numEl=document.getElementById('stage-num');
+  function setPanels(active){
+    for(var i=0;i<panels.length;i++){panels[i].classList.toggle('on',i===active);}
+  }
+  if(reduce){
+    setPanels(0);
+    if(numEl){numEl.textContent='3';}
+    return;
+  }
+  var raf=0,lastActive=-1;
+  function apply(){
+    raf=0;
+    var rect=outer.getBoundingClientRect();
+    var total=rect.height-window.innerHeight;
+    var p=total>0?Math.max(0,Math.min(1,-rect.top/total)):0;
+    var active=p<1/3?0:(p<2/3?1:2);
+    if(active!==lastActive){
+      setPanels(active);
+      lastActive=active;
+    }
+    if(active===2&&numEl){
+      var t=Math.max(0,Math.min(1,(p-2/3)/(1/3)));
+      numEl.textContent=String(Math.round(t*3));
+    }
+  }
+  window.addEventListener('scroll',function(){
+    if(!raf){raf=window.requestAnimationFrame(function(){apply();});}
+  },{passive:true});
+  apply();
+})();
+
+/* 三态主题：跟随系统 / 浅色 / 深色，选择记入本地存储，默认跟随系统 */
+(function(){
+  var root=document.documentElement;
+  var btn=document.getElementById('theme-switch');
+  var order=['system','light','dark'];
+  var names={system:'跟随系统',light:'浅色',dark:'深色'};
+  function stored(){
+    try{return window.localStorage.getItem('theme');}catch(e){return null;}
+  }
+  function save(v){
+    try{window.localStorage.setItem('theme',v);}catch(e){}
+  }
+  function current(){
+    var v=root.getAttribute('data-theme');
+    return (v==='light'||v==='dark')?v:'system';
+  }
+  function render(){
+    if(!btn){return;}
+    var shown=current();
+    btn.textContent='主题 · '+names[shown];
+    btn.setAttribute('aria-label','主题模式，当前'+names[shown]+'，点击切换');
+  }
+  function apply(t){
+    if(t==='system'){root.removeAttribute('data-theme');}
+    else{root.setAttribute('data-theme',t);}
+    save(t);render();
+  }
+  var saved=stored();
+  if(saved!=='light'&&saved!=='dark'&&saved!=='system'){saved='system';}
+  apply(saved);
+  if(btn){
+    btn.addEventListener('click',function(){
+      var i=order.indexOf(current());
+      apply(order[(i+1)%order.length]);
+    });
+  }
+  var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
+  if(mq&&mq.addEventListener){mq.addEventListener('change',function(){if(!root.getAttribute('data-theme')){render();}});}
+})();
+
+/* 指针跟随：非减动效才启。桌面鼠标常开；触屏仅手指按住时生效，抬起复位。rAF 节流 */
+(function(){
+  var root=document.documentElement;
+  function reduced(){return false;}
+  if(reduced()){return;}
+  root.setAttribute('data-follow','on');
+  var raf=0,hx=50,hy=50,touching=false;
+  function apply(){
+    raf=0;
+    var tx=Math.max(-1,Math.min(1,(hx-50)/50));
+    var ty=Math.max(-1,Math.min(1,(hy-50)/50));
+    root.style.setProperty('--tiltX',tx.toFixed(3));
+    root.style.setProperty('--tiltY',ty.toFixed(3));
+    root.style.setProperty('--hx',hx.toFixed(2)+'%');
+    root.style.setProperty('--hy',hy.toFixed(2)+'%');
+  }
+  function queue(){if(!raf){raf=window.requestAnimationFrame(function(){apply();});}}
+  function fromClient(x,y){
+    var b=root.getBoundingClientRect();
+    if(!b.width||!b.height){return;}
+    hx=Math.max(0,Math.min(100,(x-b.left)/b.width*100));
+    hy=Math.max(0,Math.min(100,(y-b.top)/b.height*100));
+    queue();
+  }
+  function reset(){
+    if(raf){cancelAnimationFrame(raf);raf=0;}
+    hx=50;hy=50;touching=false;
+    root.style.setProperty('--tiltX','0');
+    root.style.setProperty('--tiltY','0');
+    root.style.setProperty('--hx','50%');
+    root.style.setProperty('--hy','50%');
+  }
+  document.addEventListener('pointermove',function(e){
+    if(e.pointerType==='touch'){return;}
+    fromClient(e.clientX,e.clientY);
+  },{passive:true});
+  document.addEventListener('pointerleave',reset);
+  document.addEventListener('touchstart',function(e){
+    touching=true;
+    if(e.touches&&e.touches[0]){fromClient(e.touches[0].clientX,e.touches[0].clientY);}
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!touching){return;}
+    if(e.touches&&e.touches[0]){fromClient(e.touches[0].clientX,e.touches[0].clientY);}
+  },{passive:true});
+  document.addEventListener('touchend',reset,{passive:true});
+  document.addEventListener('touchcancel',reset,{passive:true});
+})();
+
+/* 联系悬浮钮：开弹层，Esc/点空白关（dialog 原生行为） */
+(function(){
+  var fab=document.getElementById('contact-fab');
+  var dlg=document.getElementById('contact-dlg');
+  if(!fab||!dlg){return;}
+  fab.addEventListener('click',function(){dlg.showModal();});
+  document.getElementById('cd-close').addEventListener('click',function(){dlg.close();});
+  dlg.addEventListener('click',function(e){if(e.target===dlg){dlg.close();}});
+})();
+
+/* 3D 书库已移到 js/lib3d.js（按需加载 three.js r171 场景 js/lib3d-scene.js） */

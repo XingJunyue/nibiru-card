@@ -1,0 +1,556 @@
+/* ============================================================
+   ui-kit.css — 3D 书库界面美化（牢三 · 包装岗）
+   纯 CSS 类，命名一律 lib- 前缀；不依赖任何 JS，只管外观。
+   用法：在 index.html 的 <head> 引入
+     <link rel="stylesheet" href="css/ui-kit.css">
+   然后把下面对应的类挂到现有元素上即可（合并时机由经理定）。
+   ============================================================ */
+
+/* ---------- 1. 退出钮 .lib-exit（挂到 #lib-exit 上） ----------
+   玻璃质感圆角钮，右上角悬浮；hover/active/focus 全态。
+   结构里已有 .lib-exit 定位类，本文件只补外观，不覆盖定位。 */
+.lib-exit{
+  padding:12px 24px;
+  border-radius:16px;
+  border:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.28),inset 0 -1px 1px rgba(0,0,0,0.15),0 6px 18px rgba(0,0,0,0.35);
+  background:rgba(24,24,24,.55);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  color:#f2f2f0;
+  font-weight:600;
+  cursor:pointer;
+  transition:transform 500ms cubic-bezier(.22,1,.36,1),
+             background-color 300ms cubic-bezier(.22,1,.36,1);
+}
+.lib-exit:hover{background:rgba(24,24,24,.75);transform:translateY(-2px)}
+.lib-exit:active{transform:scale(.98)}
+.lib-exit:focus-visible{outline:2px solid #8ab4a8;outline-offset:2px}
+
+/* ---------- 2. 载入提示条 .lib-loading（进书库时盖在场景上） ----------
+   用法：进书库时 JS 在 #lib3d 里加 <div class="lib-loading">正在进入书库…</div>，
+   场景就绪后给该节点加 .is-done 淡出，再移除。 */
+.lib-loading{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  background:#0b0b0b;
+  color:#f2f2f0;font-weight:600;
+  z-index:5;
+  transition:opacity 500ms cubic-bezier(.22,1,.36,1);
+}
+.lib-loading.is-done{opacity:0;pointer-events:none}
+.lib-loading::after{
+  content:"";width:16px;height:16px;margin-left:12px;
+  border-radius:50%;
+  border:2px solid rgba(255,255,255,.25);
+  border-top-color:#8ab4a8;
+  animation:lib-spin 900ms cubic-bezier(.22,1,.36,1) infinite;
+}
+@keyframes lib-spin{to{transform:rotate(360deg)}}
+/* v5q：去掉「减少动画」分支，电脑与手机表现一致 */
+
+/* ---------- 3. 顶部操作提示条 .lib-hint ----------
+   用法：JS 在 #lib3d 里加
+     <div class="lib-hint">左手摇杆移动 · 右侧拖屏转视角 · Esc 退出</div>
+   进入 6 秒后 JS 可加 .is-hide 自动淡出（也可不加）。 */
+.lib-hint{
+  position:absolute;top:64px;left:50%;transform:translateX(-50%);
+  max-width:680px;
+  padding:8px 16px;padding-right:36px;
+  border-radius:16px;
+  border:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),inset 0 -1px 1px rgba(0,0,0,0.12),0 6px 18px rgba(0,0,0,0.35);
+  background:rgba(24,24,24,.55);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  color:rgba(242,242,240,.85);
+  font-size:14px;line-height:20px;
+  text-align:center;
+  text-wrap:balance;
+  z-index:6;
+  transition:opacity 500ms cubic-bezier(.22,1,.36,1),
+             transform 500ms cubic-bezier(.22,1,.36,1);
+}
+.lib-hint.is-hide{opacity:0;transform:translateX(-50%) translateY(-8px);pointer-events:none}
+/* 提示条的收起钮（液态玻璃小圆钮） */
+.lib-hint__close{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  width:24px;height:24px;border-radius:50%;padding:0;
+  border:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),0 4px 12px rgba(0,0,0,0.30);
+  background:rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  color:rgba(242,242,240,.9);font-size:15px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+}
+/* 提示条收起后，左上角留一个液态玻璃 ? 钮点回来 */
+.lib-hint-toggle{
+  position:absolute;top:16px;left:16px;
+  width:32px;height:32px;border-radius:50%;padding:0;
+  border:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.28),inset 0 -1px 1px rgba(0,0,0,0.15),0 6px 18px rgba(0,0,0,0.35);
+  background:rgba(24,24,24,.55);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  color:rgba(242,242,240,.85);font-size:16px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;z-index:6;
+}
+
+/* ---------- 4. 虚拟摇杆 .lib-joy ----------
+   用法：JS 在 #lib3d 里加
+     <div class="lib-joy"><div class="lib-joy__knob"></div></div>
+   外圈是触摸底盘，__knob 是手滑的钮；JS 只改 __knob 的 transform。 */
+.lib-joy{
+  position:absolute;left:24px;bottom:24px;
+  width:112px;height:112px;
+  border-radius:50%;
+  border:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),inset 0 -1px 1px rgba(0,0,0,0.12),0 6px 18px rgba(0,0,0,0.30);
+  background:rgba(24,24,24,.45);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  z-index:7;
+  touch-action:none;
+}
+.lib-joy__knob{
+  position:absolute;left:50%;top:50%;
+  width:48px;height:48px;
+  margin:-24px 0 0 -24px;
+  border-radius:50%;
+  background:rgba(138,180,168,.9);
+  border:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.35),inset 0 -1px 1px rgba(0,0,0,0.15),0 2px 8px rgba(0,0,0,0.30);
+  transition:background-color 300ms cubic-bezier(.22,1,.36,1);
+}
+.lib-joy.is-active .lib-joy__knob{background:#a9c9bf}
+
+/* ---------- 5. 作品面板玻璃边框 .lib-panel ----------
+   用法：3D 书架上的作品面板如需 DOM 叠层（如点击放大的小图），
+   挂 .lib-panel 类；纯 3D 材质面不受影响。 */
+.lib-panel{
+  border-radius:12px;
+  border:none;
+  background:rgba(24,24,24,.55);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),0 8px 32px rgba(0,0,0,.35);
+  overflow:hidden;
+}
+
+/* ---------- 触屏适配：小屏时摇杆和提示条收紧 ---------- */
+@media (max-width:390px){
+  .lib-joy{width:96px;height:96px;left:16px;bottom:16px}
+  .lib-hint{top:56px;padding:8px 12px;padding-right:34px;font-size:13px;line-height:18px}
+  .lib-hint-toggle{top:16px;left:16px}
+}
+
+/* ---------- 6. 书库打开时锁定页面滚动（牢三 · 18:22 补） ----------
+   用法：JS 加 body.lib-open 类即生效，无需额外操作；退出自动还原。
+   原理：html/body overflow 固定锁死，页面不会跳顶；滚动位置由 JS 保存还原。 */
+/* v5ap：原来写成 html,body.lib-open，逗号让 html 永远被锁住，页面滚不动；横屏一屏放不下时「进入我的空间」就被挡在屏外。改成只在进入空间时锁。 */
+html:has(body.lib-open),body.lib-open{overflow:hidden;height:100%}
+
+
+/* ---------- 滑槽 v2：滑块逆时针旋转 + 荧光 + 灵魂出窍面板 ---------- */
+.contact-knob{will-change:transform,left;box-shadow:0 0 12px rgba(138,180,168,0.55),0 0 24px rgba(138,180,168,0.25)}
+.contact-slot .slot-glow{position:absolute;top:0;left:8px;height:100%;width:0;border-radius:999px;
+  background:rgba(138,180,168,0.18);pointer-events:none;transition:width .35s var(--ease)}
+body.contact-dragging .slot-glow{transition:none}
+.contact-panel.soul{animation:panelSoul .7s cubic-bezier(0.22,1,0.36,1) both}
+@keyframes panelSoul{
+  from{opacity:0;transform:scale(0.2) translateY(20px);filter:blur(8px)}
+  to{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}
+}
+.contact-panel.soul-out{animation:panelSoulOut .35s cubic-bezier(0.22,1,0.36,1) both}
+@keyframes panelSoulOut{
+  from{opacity:1;transform:scale(1);filter:blur(0)}
+  to{opacity:0;transform:scale(0.2) translateY(20px);filter:blur(8px)}
+}
+/* v5q：去掉「减少动画」分支，电脑与手机表现一致 */
+
+
+/* ---------- 2.5D 备用走廊 + 诊断浮层 ---------- */
+.lib-diag{font-size:12px;line-height:18px;color:#cfcfcf;text-align:left;margin-top:8px}
+.lib-css-scene{position:absolute;inset:0;perspective:700px;overflow:hidden}
+.lib-css-corridor{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s var(--ease)}
+.lib-css-slot{position:absolute;top:50%;left:50%;width:220px;height:150px;margin:-75px 0 0 -110px;
+  border-radius:12px;background:rgba(46,46,46,0.9);border:1px solid #3a3a3a;display:grid;place-items:center;
+  color:#8ab4a8;font-size:13px}
+.lib-css-slot:nth-child(odd){transform:translateX(-260px) translateZ(calc(var(--i,0)*-1px))}
+.lib-css-slot:nth-child(even){transform:translateX(260px)}
+.lib-css-slot:nth-child(1){transform:translate(-260px,0) translateZ(0)}
+.lib-css-slot:nth-child(2){transform:translate(260px,0) translateZ(0)}
+.lib-css-slot:nth-child(3){transform:translate(-260px,0) translateZ(-120px)}
+.lib-css-slot:nth-child(4){transform:translate(260px,0) translateZ(-120px)}
+.lib-css-slot:nth-child(5){transform:translate(-260px,0) translateZ(-240px)}
+.lib-css-slot:nth-child(6){transform:translate(260px,0) translateZ(-240px)}
+
+
+/* ---------- 书库就绪可见标记与底色 ---------- */
+#lib3d{background:linear-gradient(#2a2a2a,#151515)}
+#lib3d canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.lib-loading{z-index:2}
+/* ---------- 进书库过场视频（替代原来的转圈 + 进度条） ---------- */
+.lib-loading--video{background:#000;overflow:hidden}
+.lib-loading--video::after{display:none}
+.lib-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none}
+.lib-vbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.08);z-index:1}
+.lib-vbar__fill{height:100%;width:0%;background:#2fe8c8;box-shadow:0 0 8px #2fe8c8;transition:width .25s}
+.lib-loading--video .lib-diag{position:absolute;left:12px;bottom:12px;z-index:1;text-shadow:0 1px 2px #000}
+
+/* ---------- 展台：台子交互提示 + 全息投影窗口 ---------- */
+.holo-prompt{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:10px;padding:10px 18px 10px 10px;border-radius:999px;
+  background:rgba(4,22,28,.72);border:1px solid rgba(79,227,255,.55);color:#dffaff;font-size:15px;font-weight:600;letter-spacing:.04em;
+  box-shadow:0 0 18px rgba(79,227,255,.25),inset 0 0 12px rgba(79,227,255,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  cursor:pointer;animation:holo-pulse 2.2s ease-in-out infinite}
+.holo-prompt__key{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid rgba(79,227,255,.7);color:#4fe3ff;font-size:14px}
+@keyframes holo-pulse{50%{box-shadow:0 0 28px rgba(79,227,255,.45),inset 0 0 14px rgba(79,227,255,.2)}}
+
+.holo{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;padding:72px 16px 24px;
+  background:radial-gradient(ellipse at 50% 85%,rgba(20,120,140,.28),rgba(0,0,0,.55) 70%);perspective:1200px}
+.holo.is-on{display:flex}
+.holo.is-out{display:flex;animation:holo-fade .28s ease forwards;pointer-events:none}
+@keyframes holo-fade{to{opacity:0}}
+.holo__beam{position:absolute;left:50%;bottom:0;width:min(70vw,520px);height:60%;transform:translateX(-50%);
+  background:linear-gradient(to top,rgba(79,227,255,.30),rgba(79,227,255,0));clip-path:polygon(42% 100%,58% 100%,100% 0,0 0);
+  filter:blur(6px);pointer-events:none;opacity:.7}
+.holo__panel{position:relative;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px;padding:16px;
+  color:#dffaff;border:1px solid rgba(79,227,255,.6);border-radius:14px;
+  background:linear-gradient(180deg,rgba(6,40,52,.55),rgba(4,20,28,.62)),
+    repeating-linear-gradient(0deg,rgba(79,227,255,.06) 0 1px,transparent 1px 3px);
+  box-shadow:0 0 40px rgba(79,227,255,.28),inset 0 0 30px rgba(79,227,255,.12);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  transform-origin:50% 100%;animation:holo-in .55s cubic-bezier(.22,1,.36,1)}
+.holo__panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0,rgba(140,240,255,.10) 50%,transparent 100%);background-size:100% 220%;animation:holo-scan 4s linear infinite}
+@keyframes holo-in{0%{opacity:0;transform:rotateX(70deg) scaleY(.05)}55%{opacity:1}70%{opacity:.6}100%{opacity:1;transform:none}}
+@keyframes holo-scan{from{background-position:0 120%}to{background-position:0 -120%}}
+.holo__head{display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.08em}
+.holo__brand{color:#4fe3ff;font-weight:700}
+.holo__slot{padding:2px 8px;border:1px solid rgba(79,227,255,.45);border-radius:6px}
+.holo__count{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums}
+.holo__close{width:32px;height:32px;border-radius:8px;border:1px solid rgba(79,227,255,.45);background:transparent;color:#dffaff;font-size:20px;cursor:pointer}
+.holo__body{display:flex;align-items:stretch;gap:10px;min-height:0}
+.holo__nav{flex:0 0 40px;border:1px solid rgba(79,227,255,.35);border-radius:10px;background:rgba(79,227,255,.06);color:#4fe3ff;font-size:28px;cursor:pointer}
+.holo__nav:hover,.holo__close:hover{background:rgba(79,227,255,.16)}
+.holo__stage{flex:1;min-width:0;display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:center;touch-action:pan-y}
+.holo__stage.is-flip{animation:holo-flip .35s ease}
+@keyframes holo-flip{0%{opacity:0;filter:blur(3px) brightness(1.8);transform:translateX(12px)}40%{opacity:.7}100%{opacity:1;filter:none;transform:none}}
+.holo__media{position:relative;aspect-ratio:4/3;max-height:42vh;width:100%;border-radius:10px;overflow:hidden;border:1px solid rgba(79,227,255,.3);background:rgba(0,10,14,.45);display:grid;place-items:center}
+.holo__media img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;mix-blend-mode:screen;filter:saturate(.85) drop-shadow(0 0 8px rgba(79,227,255,.35))}
+.holo__empty{text-align:center;color:rgba(223,250,255,.6);font-size:14px;letter-spacing:.1em;
+  background:repeating-linear-gradient(45deg,rgba(79,227,255,.05) 0 10px,transparent 10px 20px);width:100%;height:100%;display:grid;place-content:center;gap:6px}
+.holo__empty-id{font-size:44px;font-weight:700;color:#4fe3ff;text-shadow:0 0 16px rgba(79,227,255,.6)}
+.holo__title{font-size:22px;font-weight:700;line-height:1.3;text-shadow:0 0 10px rgba(79,227,255,.4)}
+.holo__desc{margin-top:8px;font-size:14px;line-height:1.7;color:rgba(223,250,255,.78)}
+.holo__link{display:inline-block;margin-top:12px;color:#4fe3ff;font-size:14px;text-decoration:none;border-bottom:1px solid rgba(79,227,255,.5)}
+.holo__map{position:relative;height:64px;border-top:1px solid rgba(79,227,255,.2);margin-top:2px}
+.holo__cell{position:absolute;padding:0;border:1px solid rgba(79,227,255,.28);background:transparent;cursor:pointer;border-radius:1px}
+.holo__cell.is-filled{background:rgba(79,227,255,.22)}
+.holo__cell.is-on{background:#4fe3ff;box-shadow:0 0 8px #4fe3ff;border-color:#bff6ff}
+@media (max-width:640px){
+  .holo{padding:64px 10px 16px}
+  .holo__stage{grid-template-columns:1fr;gap:10px}
+  .holo__nav{flex-basis:30px;font-size:22px}
+  .holo__title{font-size:18px}
+  .holo__map{height:52px}
+  .holo-prompt{bottom:140px}
+}
+/* v5q：去掉「减少动画」分支，电脑与手机表现一致 */
+
+/* 已放入作品：正常 2D 显示，不加黑底黑框，可点击直达 */
+.holo__media.is-filled{background:transparent;border-color:transparent}
+.holo__media.is-filled img{mix-blend-mode:normal;filter:drop-shadow(0 8px 24px rgba(79,227,255,.25))}
+.holo__go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.holo__go.is-link{cursor:pointer}
+.holo__go:hover img{transform:scale(1.03)}
+.holo__media img{transition:transform .25s ease}
+
+.holo__note{display:inline-block;margin-top:8px;padding:2px 8px;font-size:12px;letter-spacing:.06em;color:#ffd38a;border:1px solid rgba(255,200,120,.45);border-radius:6px;background:rgba(255,180,80,.08)}
+.holo__panel{position:relative}
+.holo__lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;display:none;width:min(320px,86%);padding:18px 16px 14px;
+  flex-wrap:wrap;gap:10px;align-items:center;border:1px solid rgba(79,227,255,.7);border-radius:12px;background:rgba(3,18,24,.92);
+  box-shadow:0 0 30px rgba(79,227,255,.35)}
+.holo__lock.is-on{display:flex}
+.holo__lock-t{width:100%;font-size:15px;font-weight:600;color:#dffaff}
+.holo__lock-in{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(79,227,255,.5);background:rgba(0,0,0,.35);color:#dffaff;font-size:16px;outline:none}
+.holo__lock-in:focus{border-color:#4fe3ff;box-shadow:0 0 0 2px rgba(79,227,255,.25)}
+.holo__lock-ok{height:40px;padding:0 16px;border-radius:8px;border:0;background:#4fe3ff;color:#022;font-weight:700;cursor:pointer}
+.holo__lock-x{position:absolute;right:6px;top:4px;width:28px;height:28px;border:0;background:transparent;color:#9fdfff;font-size:18px;cursor:pointer}
+.holo__lock-msg{width:100%;min-height:18px;font-size:13px;color:#ffb4a8}
+.holo__lock-msg a{color:#4fe3ff}
+
+/* 性能：全息窗口不做实时背景模糊（手机上逐帧模糊很吃 GPU）；输入密钥时停掉扫描线动画 */
+.holo__panel,.holo-prompt{backdrop-filter:none;-webkit-backdrop-filter:none}
+.holo__panel{background:linear-gradient(180deg,rgba(6,40,52,.82),rgba(4,20,28,.88)),repeating-linear-gradient(0deg,rgba(79,227,255,.06) 0 1px,transparent 1px 3px)}
+.holo.is-locking .holo__panel::before,.holo.is-locking .holo-prompt{animation:none}
+.holo.is-locking .holo__stage.is-flip{animation:none}
+
+/* 手机：密钥框放在上半屏，键盘盖住下半屏也看得见 */
+@media (pointer:coarse){.holo__lock{top:30%}}
+#lib3d{overflow:hidden}
+
+/* ---------- 设置（齿轮 + 面板） ---------- */
+.lib-gear{position:absolute;top:16px;left:16px;z-index:6;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,18,20,.6);color:rgba(255,255,255,.85);font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
+.lib-gear:active{transform:scale(.95)}
+.lib-snd{left:68px;display:inline-flex;align-items:center;justify-content:center;padding:0}   /* v6p：大屏声音开关，齿轮右边，同款样式 */
+.lib-snd svg{display:block}
+.lib-snd.is-in{animation:lib-snd-in .45s ease-out}   /* v6q：靠近大屏 10 m 内出现（全息展开 + 闪一下，同展品全息窗口的 holo-in），走远淡出（holo-fade） */
+.lib-snd.is-out{animation:holo-fade .28s ease forwards;pointer-events:none}
+.lib-snd.is-far{visibility:hidden;opacity:0;pointer-events:none}
+@keyframes lib-snd-in{0%{opacity:0;transform:perspective(160px) rotateX(70deg) scaleY(.05)}55%{opacity:1}70%{opacity:.6}100%{opacity:1;transform:none}}
+.lib-set{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
+.lib-set.is-on{display:flex}
+.lib-set__panel{width:min(380px,100%);max-height:calc(100% - 24px);overflow:auto;background:rgba(20,22,26,.96);border:1px solid rgba(160,200,255,.18);border-radius:16px;color:#e8eef6;padding:14px 16px 12px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-size:14px}
+.lib-set__hd{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:600;margin-bottom:8px}
+.lib-set__x{background:none;border:0;color:#cfd8e3;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.lib-set__row{display:flex;flex-direction:column;gap:6px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.lib-set__row span{display:flex;justify-content:space-between}
+.lib-set__row em{font-style:normal;color:#9fc4ff;font-variant-numeric:tabular-nums}
+.lib-set__row input[type=range]{width:100%;accent-color:#8fb8ff;height:24px}
+.lib-set__row:has(input[type=checkbox]){flex-direction:row;justify-content:space-between;align-items:center}
+.lib-set__row input[type=checkbox]{width:22px;height:22px;accent-color:#8fb8ff}
+.lib-set__ft{display:flex;gap:10px;margin-top:12px}
+.lib-set__ft button{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8eef6;font-size:14px;cursor:pointer}
+.lib-set__ok{background:rgba(143,184,255,.22)!important;border-color:rgba(143,184,255,.45)!important}
+.lib-set__tip{margin:10px 0 0;color:rgba(232,238,246,.5);font-size:12px;line-height:1.5}
+@media (pointer:coarse){.lib-set__tip{display:none}}
+/* v5o 电脑：跳跃键改键 */
+.lib-set__row--key{flex-direction:row;justify-content:space-between;align-items:center}
+.lib-set__key{min-width:96px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(143,184,255,.45);background:rgba(143,184,255,.1);color:#cfe0ff;font-size:14px;cursor:pointer}
+.lib-set__key.is-wait{border-color:#8fb8ff;background:rgba(143,184,255,.25);animation:libkey 1s ease-in-out infinite}
+@keyframes libkey{50%{opacity:.6}}
+.lib-set__tip b{font-weight:600;color:#cfe0ff}
+/* ===== v5t Folia 全息播放器：Folia 嵌入页投影在半透明光幕上；没有描边框，只有柔光 / 光束 / 扫描线 ===== */
+.fholo{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;padding:68px 32px 34px;
+  background:radial-gradient(120% 90% at 50% 62%,rgba(6,16,22,.28) 0,rgba(0,0,0,.62) 100%)}
+.fholo.is-on{display:flex}
+.fholo.is-out{display:flex;animation:holo-fade .28s ease forwards;pointer-events:none}
+.fholo.is-out *{pointer-events:none!important}   /* v5w：收起后光束区不再挡触摸 */
+.fholo__beam{position:absolute;left:50%;bottom:0;width:min(78vw,900px);height:58%;transform:translateX(-50%);pointer-events:auto;
+  background:linear-gradient(0deg,rgba(170,232,255,.20) 0,rgba(170,232,255,.06) 45%,transparent 100%);
+  clip-path:polygon(44% 100%,56% 100%,100% 0,0 0);filter:blur(10px);mix-blend-mode:screen;opacity:.75}
+.fholo__panel{position:relative;width:min(1200px,100%);height:min(780px,100%);border-radius:24px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(150,225,255,.07),rgba(150,225,255,0) 30%,rgba(150,225,255,0) 70%,rgba(150,225,255,.06)),rgba(7,10,14,.6);
+  -webkit-backdrop-filter:blur(7px) saturate(1.15);backdrop-filter:blur(7px) saturate(1.15);
+  box-shadow:0 0 70px rgba(150,225,255,.14),0 0 180px rgba(150,225,255,.07),0 30px 80px rgba(0,0,0,.45);
+  transform-origin:50% 100%;animation:holo-in .55s cubic-bezier(.22,1,.36,1)}
+.fholo__screen{position:absolute;inset:0}
+.fholo__frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color-scheme:dark;opacity:0;transition:opacity .45s ease}
+.fholo.is-ready .fholo__frame{opacity:1}
+.fholo__load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;color:rgba(225,246,255,.72);font-size:14px;letter-spacing:.12em}
+.fholo__load i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(225,246,255,.25);border-top-color:rgba(225,246,255,.85);animation:fholo-spin .9s linear infinite}
+.fholo.is-ready .fholo__load{display:none}
+@keyframes fholo-spin{to{transform:rotate(360deg)}}
+/* 扫描线 + 缓慢扫过的一道亮带：盖在 iframe 上但不挡点击 */
+.fholo__scan{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:repeating-linear-gradient(0deg,rgba(170,232,255,.035) 0 1px,transparent 1px 3px)}
+.fholo__scan::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0,rgba(170,232,255,.07) 50%,transparent 100%);
+  background-size:100% 240%;animation:holo-scan 5s linear infinite}
+.fholo__tools{position:absolute;right:14px;top:14px;z-index:3;display:flex;gap:8px}
+.fholo__btn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;padding:0;cursor:pointer;text-decoration:none;
+  background:rgba(9,9,11,.55);color:#eef8ff;font-size:22px;line-height:1;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 0 18px rgba(150,225,255,.12);transition:background .2s}
+.fholo__btn:first-child{font-size:17px}
+.fholo__btn:hover{background:rgba(40,48,56,.75)}
+@media (max-width:720px),(pointer:coarse) and (orientation:portrait){
+  .fholo{padding:calc(56px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px))}
+  .fholo__panel{width:100%;height:100%;border-radius:20px}
+  .fholo__tools{right:10px;top:10px}
+  .fholo__btn{width:42px;height:42px}
+}
+@media (prefers-reduced-motion:reduce){.fholo__panel,.fholo__scan::after{animation:none}}
+
+/* v5z：「正在播放」灵动岛，液态玻璃。收起是顶部居中的小胶囊（封面 + 音波），点开弹性展开成播放卡片 */
+.lib-np{--isl:cubic-bezier(.34,1.3,.5,1);--xw:min(380px,calc(100vw - 20px));position:absolute;top:14px;left:50%;z-index:95;display:none;width:112px;height:38px;margin-left:-56px;
+  border-radius:19px;overflow:hidden;cursor:pointer;color:#fff;isolation:isolate;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09));
+  -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(.82);backdrop-filter:blur(22px) saturate(190%) brightness(.82);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),inset 1px 0 0 rgba(255,255,255,.18),inset -1px 0 0 rgba(255,255,255,.18),inset 0 0 18px rgba(255,255,255,.07),0 10px 34px rgba(0,0,0,.42),0 0 0 .5px rgba(0,0,0,.35);
+  transition:width .55s var(--isl),height .55s var(--isl),margin-left .55s var(--isl),border-radius .55s var(--isl)}
+.lib-np::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;
+  background:radial-gradient(120% 60% at 18% -10%,rgba(255,255,255,.32),rgba(255,255,255,0) 55%),radial-gradient(80% 40% at 100% 110%,rgba(255,255,255,.12),rgba(255,255,255,0) 60%)}
+.lib-np::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;padding:1px;
+  background:linear-gradient(140deg,rgba(255,255,255,.7),rgba(255,255,255,.08) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.35));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.lib-np.is-on{display:block;animation:lib-np-in .5s var(--isl)}
+.lib-np.is-x{width:var(--xw);margin-left:calc(var(--xw) / -2);height:184px;border-radius:34px;cursor:default}
+.lib-np__glow{position:absolute;left:-20%;right:-20%;bottom:-60%;height:120%;z-index:0;background:center/cover no-repeat;filter:blur(34px) saturate(1.8);opacity:0;transition:opacity .4s;pointer-events:none}
+.lib-np.is-x .lib-np__glow{opacity:.55}
+.lib-np>*:not(.lib-np__glow){z-index:2}
+.lib-np__cover{position:absolute;left:5px;top:5px;width:28px;height:28px;border-radius:50%;background:#26262b center/cover no-repeat;box-shadow:0 0 0 .5px rgba(255,255,255,.25);
+  transition:left .55s var(--isl),top .55s var(--isl),width .55s var(--isl),height .55s var(--isl),border-radius .55s var(--isl)}
+.lib-np.is-x .lib-np__cover{left:18px;top:18px;width:58px;height:58px;border-radius:15px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 .5px rgba(255,255,255,.25)}
+.lib-np__eq{position:absolute;right:15px;top:12px;display:flex;align-items:flex-end;gap:3px;height:14px;transition:opacity .2s}
+.lib-np__eq i{display:block;width:3px;height:100%;border-radius:2px;background:linear-gradient(#e9fff6,#8ad8b8);transform-origin:bottom;animation:lib-np-eq .9s ease-in-out infinite}
+.lib-np__eq i:nth-child(2){animation-delay:-.3s;animation-duration:.7s}.lib-np__eq i:nth-child(3){animation-delay:-.55s;animation-duration:1.1s}.lib-np__eq i:nth-child(4){animation-delay:-.15s;animation-duration:.8s}
+.lib-np.is-paused .lib-np__eq i{animation-play-state:paused;transform:scaleY(.25)}
+.lib-np.is-x .lib-np__eq{opacity:0}
+.lib-np__meta,.lib-np__up,.lib-np__ctl,.lib-np__prog,.lib-np__handle{opacity:0;pointer-events:none;transform:translateY(-6px) scale(.96);transition:opacity .16s,transform .4s var(--isl)}
+.lib-np.is-x .lib-np__meta,.lib-np.is-x .lib-np__up,.lib-np.is-x .lib-np__ctl,.lib-np.is-x .lib-np__prog,.lib-np.is-x .lib-np__handle{opacity:1;pointer-events:auto;transform:none;transition-delay:.14s}
+.lib-np__meta{position:absolute;left:90px;right:70px;top:24px;display:flex;flex-direction:column;gap:3px;min-width:0;cursor:pointer;transform-origin:left center}
+.lib-np__t{font-size:18px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.lib-np__a{font-size:13px;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-np__b{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;touch-action:manipulation;transition:transform .2s,background .2s}
+.lib-np__b svg{width:24px;height:24px;fill:currentColor}
+.lib-np__b:active{transform:scale(.88);background:rgba(255,255,255,.12)}
+.lib-np__up{position:absolute;right:16px;top:24px;width:42px;height:42px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.lib-np__up svg{width:20px;height:20px}
+.lib-np__ctl{position:absolute;left:12px;right:12px;top:90px;display:flex;align-items:center;justify-content:space-between}
+.lib-np__pp svg{width:32px;height:32px}
+.lib-np__ly{font:600 21px/1 system-ui,"PingFang SC","MiSans",sans-serif;color:rgba(255,255,255,.92)}
+.lib-np__ctl .lib-np__b:first-child svg{width:22px;height:22px}
+.lib-np__prog{position:absolute;left:18px;right:18px;top:142px;display:flex;align-items:center;gap:12px;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.55)}
+.lib-np__track{position:relative;flex:1;height:22px;cursor:pointer;touch-action:none}
+.lib-np__track::before{content:"";position:absolute;left:0;right:0;top:8px;height:6px;border-radius:3px;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+.lib-np__fill{position:absolute;left:0;top:8px;height:6px;width:0;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.55),#fff);box-shadow:0 0 10px rgba(255,255,255,.65);transition:width 1s linear}
+.lib-np.is-seek .lib-np__fill{transition:none}
+.lib-np.is-seek .lib-np__track::before,.lib-np.is-seek .lib-np__fill{top:7px;height:8px}
+.lib-np__handle{position:absolute;left:50%;bottom:8px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:rgba(255,255,255,.28)}
+@keyframes lib-np-eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes lib-np-in{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.lib-np{background:rgba(22,24,28,.92)}}
+@media (prefers-reduced-motion:reduce){.lib-np,.lib-np *{transition-duration:.01s!important;animation:none!important}}
+
+/* v5aa：「退出展台」不再常驻右上角，收进齿轮设置面板底部 */
+#lib-exit{display:none!important}
+.lib-set__exit{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.14);color:#ffd9d9;font-size:14px;font-weight:600;cursor:pointer}
+.lib-set__exit:active{transform:scale(.98)}
+/* v5aa：资料室后墙显示屏里的 Folia iframe */
+.lib-wall .fholo__frame{opacity:1;transition:none;pointer-events:none}
+.lib-set__diag{margin:8px 0 0;color:rgba(232,238,246,.55);font-size:11px;line-height:1.45;word-break:break-all}
+
+/* v5al：展品全息窗口 → 无边框液态玻璃（底图流动由 js/holo-liquid.js 的 WebGL 画在 .holo__liquid 上），配色改成黑白 */
+.holo{background:radial-gradient(ellipse at 50% 80%,rgba(255,255,255,.06),rgba(0,0,0,.55) 70%)}
+.holo__beam{background:linear-gradient(to top,rgba(255,255,255,.16),rgba(255,255,255,0));opacity:.55}
+.holo__panel{border:0;border-radius:28px;color:#f3f4f6;padding:18px;
+  background:rgba(10,11,13,.86);box-shadow:0 24px 70px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35);isolation:isolate}
+.holo__panel::before{display:none}
+.holo__liquid{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;z-index:-1;pointer-events:none}
+.holo__panel.is-noliquid{background:linear-gradient(rgba(6,7,9,.6),rgba(6,7,9,.6)),url(../assets/holo-marble.webp?v5al) center/cover}
+.holo__panel>*:not(.holo__liquid){position:relative;z-index:1}
+.holo__panel>.holo__lock{position:absolute;z-index:3}
+.holo__head{text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.holo__brand{color:#fff;letter-spacing:.14em}
+.holo__slot{border:0;background:rgba(255,255,255,.12);border-radius:999px;padding:3px 10px}
+.holo__close{border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}
+.holo__nav{border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#fff}
+.holo__nav:hover,.holo__close:hover{background:rgba(255,255,255,.2)}
+.holo__media{border:0;border-radius:18px;background:rgba(0,0,0,.28)}
+.holo__media img{filter:saturate(.95) drop-shadow(0 8px 24px rgba(0,0,0,.45))}
+.holo__media.is-filled img{filter:drop-shadow(0 10px 28px rgba(0,0,0,.5))}
+.holo__empty{color:rgba(255,255,255,.62);background:none}
+.holo__empty-id{color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+.holo__title{text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.holo__desc{color:rgba(243,244,246,.82);text-shadow:0 1px 8px rgba(0,0,0,.65)}
+.holo__link{color:#fff;border-bottom-color:rgba(255,255,255,.55)}
+.holo__map{border-top:0}
+.holo__cell{border-color:rgba(255,255,255,.26);border-radius:2px}
+.holo__cell.is-filled{background:rgba(255,255,255,.22)}
+.holo__cell.is-on{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.8);border-color:#fff}
+.holo__lock{border:0;border-radius:18px;background:rgba(14,15,18,.94);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.holo__lock-t{color:#fff}
+.holo__lock-in{border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:12px}
+.holo__lock-in:focus{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.holo__lock-ok{background:#fff;color:#111;border-radius:12px}
+.holo__lock-x{color:rgba(255,255,255,.7)}
+.holo__lock-msg a{color:#fff}
+/* v5am：底部格位图放进一条深色烟熏玻璃托盘，格子去掉描边、改成实心小块（空格淡、有展品亮、当前纯白发光），不再和大理石纹理混在一起 */
+.holo__map{margin-top:4px;padding:8px;box-sizing:content-box;border-radius:16px;
+  background:linear-gradient(180deg,rgba(6,7,9,.66),rgba(6,7,9,.74));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(255,255,255,.04),0 6px 18px rgba(0,0,0,.35)}
+.holo__mapin{position:relative;width:100%;height:100%}
+.holo__cell{box-sizing:border-box;border:1.5px solid transparent;background-clip:padding-box;border-radius:4px;
+  background-color:rgba(255,255,255,.07);transition:background-color .2s ease,box-shadow .2s ease}
+.holo__cell.is-filled{background-color:rgba(255,255,255,.66)}
+.holo__cell.is-on{background-color:#fff;border-color:transparent;outline:1.5px solid #fff;outline-offset:1.5px;box-shadow:0 0 14px 3px rgba(255,255,255,.6);z-index:1}
+.holo__cell:hover{background-color:rgba(255,255,255,.4)}
+.holo__cell.is-filled:hover{background-color:rgba(255,255,255,.85)}
+/* v5an：打开动画期间把面板提成独立合成层，只做 GPU 变换 */
+.holo.is-on .holo__panel{will-change:transform,opacity}
+/* v5ar：横屏 / 矮屏时全息窗口按高度重新排：面板占满可用高度，图片按剩余高度等比缩放，文字列自己滚，格位托盘压扁，不再互相压住 */
+@media (max-height:560px){
+  .holo{padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+  .holo__panel{width:min(1100px,100%);height:100%;max-height:100%;box-sizing:border-box;padding:10px 14px;gap:6px;border-radius:22px}
+  .holo__head{font-size:12px;flex:0 0 auto}
+  .holo__close{width:28px;height:28px;font-size:17px}
+  .holo__body{flex:1 1 auto;min-height:0}
+  .holo__nav{flex-basis:34px}
+  .holo__stage{height:100%;min-height:0;grid-template-columns:auto 1fr;gap:18px;align-items:stretch}
+  .holo{--hmH:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 136px)}
+  .holo__media{height:var(--hmH);max-height:none;width:min(calc(var(--hmH) * 4 / 3),52vw);aspect-ratio:auto;align-self:center;justify-self:start}
+  .holo__info,.holo__stage>:not(.holo__media){min-height:0;max-height:100%;overflow-y:auto;align-self:center;overscroll-behavior:contain}
+  .holo__title{font-size:20px}
+  .holo__desc{margin-top:4px;font-size:13px;line-height:1.55}
+  .holo__map{flex:0 0 auto;height:40px;padding:5px;margin-top:0;border-radius:12px}
+}
+/* v5as：Folia 全息屏横屏 / 矮屏：面板占满可用高度；iframe 按 500px 设计高度排版后整体等比缩小（--fs 由 lib3d.js 按屏幕高度算），Folia 自己的布局不再被挤乱 */
+@media (max-height:560px){
+  .fholo{padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+  .fholo__panel{width:100%;height:100%;border-radius:20px}
+  .fholo__tools{right:8px;top:8px;gap:6px}
+  .fholo__btn{width:34px;height:34px}
+}
+.fholo__screen .fholo__frame{width:calc(100% / var(--fs,1));height:calc(100% / var(--fs,1));transform:scale(var(--fs,1));transform-origin:0 0}
+/* v5at：Folia 全息屏的关闭键在面板外：竖屏 / 桌面放在面板上方的留白里，矮屏面板右侧让出一条 */
+.fholo>.fholo__tools{position:absolute;z-index:4;top:calc(14px + env(safe-area-inset-top,0px));right:calc(32px + env(safe-area-inset-right,0px))}
+.fholo__btn:first-child{font-size:22px}
+@media (max-width:720px),(pointer:coarse) and (orientation:portrait){
+  .fholo>.fholo__tools{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
+}
+@media (max-height:560px){
+  .fholo{padding-right:calc(58px + env(safe-area-inset-right,0px))}
+  .fholo>.fholo__tools{top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+  .fholo__btn{width:40px;height:40px}
+}
+
+/* v6d：设置面板分组折叠 */
+.lib-set__grp{border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);margin:0 0 8px;overflow:hidden}
+.lib-set__sum{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;font-weight:600;font-size:14px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.lib-set__sum::-webkit-details-marker{display:none}
+.lib-set__sum::after{content:'';width:8px;height:8px;border-right:2px solid #9fc4ff;border-bottom:2px solid #9fc4ff;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.lib-set__grp[open]>.lib-set__sum::after{transform:rotate(-135deg) translateY(-2px)}
+.lib-set__grp[open]>.lib-set__sum{border-bottom:1px solid rgba(255,255,255,.06)}
+.lib-set__gb{padding:0 12px}
+.lib-set__gb .lib-set__row:last-child{border-bottom:0}
+.lib-set__row.is-off{opacity:.38}
+.lib-set__row--sfx{gap:4px;flex-direction:column!important;align-items:stretch!important}   /* v6q：音效 = 名称 + 当前音量 + 开关一行，下面是音量滑块 */
+.lib-set__sfxhd{display:flex;align-items:center;gap:10px;cursor:pointer}
+.lib-set__row .lib-set__sfxhd span{flex:1}
+.lib-set__sfxhd em{min-width:40px;text-align:right}
+.lib-set__row--sfx.is-mute input[type=range]{opacity:.38}
+.lib-set__row--sfx.is-mute em{color:rgba(232,238,246,.45)}
+.lib-set__gyrod{margin:0;padding:8px 0 10px;font-size:12px;color:rgba(232,238,246,.6);line-height:1.45}
+
+/* v6f：灵动岛 · 音量折叠 + 下拉展开 Folia（沿用液态玻璃） */
+.lib-np.is-x.is-vol{height:232px}
+.lib-np__up svg{transition:transform .45s var(--isl)}
+.lib-np.is-vol .lib-np__up svg{transform:rotate(180deg)}
+.lib-np.is-vol .lib-np__up{background:rgba(255,255,255,.2)}
+.lib-np__vol{position:absolute;left:18px;right:18px;top:178px;height:30px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transform:translateY(-8px) scale(.97);transition:opacity .16s,transform .45s var(--isl)}
+.lib-np.is-x.is-vol .lib-np__vol{opacity:1;pointer-events:auto;transform:none;transition-delay:.12s}
+.lib-np__vi{display:grid;place-items:center;width:24px;height:24px;flex:none;color:rgba(255,255,255,.85)}
+.lib-np__vi svg{width:22px;height:22px;fill:currentColor}
+.lib-np__vi path{transition:opacity .2s}
+.lib-np__vi.is-lo .w2,.lib-np__vi.is-mute .w1,.lib-np__vi.is-mute .w2{opacity:0}
+.lib-np__vt{position:relative;flex:1;height:30px;cursor:pointer;touch-action:none}
+.lib-np__vt::before{content:"";position:absolute;left:0;right:0;top:11px;height:8px;border-radius:4px;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+.lib-np__vf{position:absolute;left:0;right:0;top:11px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.6),#fff);box-shadow:0 0 10px rgba(255,255,255,.55);transform-origin:left center;transform:scaleX(1);transition:transform .12s}
+.lib-np__vk{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;left:100%;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 -1px 0 rgba(0,0,0,.08);transition:left .12s,transform .2s}
+.lib-np.is-vdrag .lib-np__vf,.lib-np.is-vdrag .lib-np__vk{transition:none}
+.lib-np.is-vdrag .lib-np__vk{transform:scale(1.15)}
+.lib-np__vn{width:28px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.55)}
+/* 把手：命中区放大到 120×28，画出来的条在中间 */
+.lib-np__handle{left:50%;bottom:0;width:120px;height:28px;margin-left:-60px;border-radius:0;background:none;cursor:grab;touch-action:none}
+.lib-np__handle::before{content:"";position:absolute;left:50%;bottom:9px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:rgba(255,255,255,.3);transition:width .3s var(--isl),margin-left .3s var(--isl),background .2s}
+.lib-np.is-pull{transition:none!important;cursor:grabbing}
+.lib-np.is-pull .lib-np__handle::before{width:calc(42px + var(--pk,0) * 34px);margin-left:calc(-21px - var(--pk,0) * 17px);background:rgba(255,255,255,calc(.3 + var(--pk,0) * .55))}
+.lib-np.is-pull .lib-np__glow{opacity:calc(.55 + var(--pk,0) * .3)}
+.lib-np.is-pull .lib-np__ctl,.lib-np.is-pull .lib-np__prog,.lib-np.is-pull .lib-np__vol{opacity:calc(1 - var(--pk,0) * .45);transition:none}
+.lib-np.is-x:not(.is-pull){transition:width .55s var(--isl),height .5s cubic-bezier(.3,1.45,.5,1),margin-left .55s var(--isl),border-radius .55s var(--isl)}
+.fholo.is-morph .fholo__panel{animation:none;-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,18,24,.82);will-change:transform,opacity}
+.fholo.is-morph .fholo__frame,.fholo.is-morph .fholo__scan,.fholo.is-morph .fholo__tools,.fholo.is-morph .fholo__beam{opacity:0!important;transition:none}
+.fholo .fholo__beam,.fholo .fholo__tools{transition:opacity .3s ease}
+.lib-np-ghost{position:fixed;z-index:96;border-radius:34px;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity;
+  background:linear-gradient(180deg,rgba(120,126,136,.55),rgba(60,64,72,.5));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 34px rgba(0,0,0,.42)}

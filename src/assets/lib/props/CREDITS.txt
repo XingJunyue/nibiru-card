@@ -1,0 +1,2 @@
+crate.glb — Poly Haven "Wooden Crate 02" (CC0) https://polyhaven.com/a/wooden_crate_02
+pallet_*.webp — Poly Haven "Raw Plank Wall" texture (CC0) https://polyhaven.com/a/raw_plank_wall ; pallet geometry is procedural (lib3d-scene.js)
