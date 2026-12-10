@@ -10,7 +10,7 @@ import {
 
 const HERO_LAYER = 3;
 const BASE = new URL('../assets/lib/', import.meta.url).href;
-const VER = 'v7a';
+const VER = 'v7b';
 
 let mipBiasApplied = null;
 function applyMipBias(b) {

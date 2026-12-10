@@ -308,7 +308,7 @@
 
   /* 场景模块预取：手指按下 / 鼠标移上「进入」时就开始下载 three.js + 场景脚本，点下去时已在路上（只下载、不建场景） */
   var sceneMod=null;
-  function getSceneMod(){if(!sceneMod){sceneMod=import('./lib3d-scene.js?v7a');sceneMod.catch(function(){sceneMod=null;});}return sceneMod;}
+  function getSceneMod(){if(!sceneMod){sceneMod=import('./lib3d-scene.js?v7b');sceneMod.catch(function(){sceneMod=null;});}return sceneMod;}
   ['pointerdown','touchstart','mouseenter','focus'].forEach(function(ev){
     openBtn.addEventListener(ev,function(){if(!lib&&webglOK()){getSceneMod().catch(function(){});}},{passive:true,once:true});
   });
@@ -1186,7 +1186,7 @@
     var ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     var safari=/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua),a=document.createElement('audio');
     var ogg=!ios&&!safari&&!!(a.canPlayType&&a.canPlayType('audio/ogg; codecs="opus"'));
-    return 'assets/sfx/steps.'+(ogg?'ogg':'m4a')+'?v7a';
+    return 'assets/sfx/steps.'+(ogg?'ogg':'m4a')+'?v7b';
   }
   function sfxCtx(){
     if(SFX.ctx){return SFX.ctx;}
