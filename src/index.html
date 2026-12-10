@@ -15,7 +15,9 @@
 :root{
 --ease:cubic-bezier(0.22,1,0.36,1);
 --bg:#181818; --card:#1F1F1F; --card2:#272727; --line:#313131;
---fg:#FFFFFF; --fg2:#8F8F8F; --accent:#8AB4A8;
+--fg:#FFFFFF; --fg2:#9E9E9E; --accent:#8AB4A8;
+--track-bg:rgba(36,36,36,0.88); --track-fg:rgba(255,255,255,0.86); --track-active:#9FD0C2;
+--panel-bg:rgba(38,38,38,0.92); --panel-line:rgba(255,255,255,0.14);
 --glass-card:rgba(255,255,255,0.06);
 --glass-edge:rgba(255,255,255,0.10);
 --glass-btn:rgba(138,180,168,0.24);
@@ -35,7 +37,9 @@
 /* 三态主题：显式浅色 / 未设置时跟随系统偏好 / 基准为黑夜 */
 :root[data-theme="light"]{
   --bg:#F5F5F3; --card:#FFFFFF; --card2:#E8E8E6; --line:#E3E3E1;
-  --fg:#111111; --fg2:#636363;
+  --fg:#111111; --fg2:#595959;
+  --track-bg:rgba(255,255,255,0.92); --track-fg:#222222; --track-active:#1F5F50;
+  --panel-bg:rgba(255,255,255,0.96); --panel-line:rgba(0,0,0,0.14);
   --glass-card:rgba(255,255,255,0.55); --glass-edge:#E3E3E1;
   --glass-surface:rgba(255,255,255,0.55); --glass-surface-edge:#E3E3E1;
   --glass-btn:rgba(138,180,168,0.22); --glass-btn-hover:rgba(138,180,168,0.30);
@@ -47,7 +51,9 @@
 @media (prefers-color-scheme: light){
   :root:not([data-theme="light"]):not([data-theme="dark"]){
     --bg:#F5F5F3; --card:#FFFFFF; --card2:#E8E8E6; --line:#E3E3E1;
-    --fg:#111111; --fg2:#636363;
+    --fg:#111111; --fg2:#595959;
+    --track-bg:rgba(255,255,255,0.92); --track-fg:#222222; --track-active:#1F5F50;
+    --panel-bg:rgba(255,255,255,0.96); --panel-line:rgba(0,0,0,0.14);
     --glass-card:rgba(255,255,255,0.55); --glass-edge:#E3E3E1;
   --glass-surface:rgba(255,255,255,0.55); --glass-surface-edge:#E3E3E1;
     --glass-btn:rgba(138,180,168,0.22); --glass-btn-hover:rgba(138,180,168,0.30);
@@ -73,6 +79,9 @@ body{
   -webkit-text-size-adjust:100%;
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:fixed;top:16px;left:16px;z-index:100;padding:8px 14px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:14px;line-height:20px;font-weight:600;text-decoration:none;transform:translateY(-200%);transition:transform .2s var(--ease)}
+.skip-link:focus-visible{transform:translateY(0);outline:2px solid var(--accent);outline-offset:3px}
+main:focus{outline:none}
 .wrap{max-width:100%;margin-inline:auto}
 
 /* 文字样式档位（对齐 landing-page-design 文字体系） */
@@ -130,7 +139,7 @@ body{
 .btn--ghost:hover{background-color:var(--glass-chip-hover)}
 .btn--ghost:active{transform:scale(0.98)}
 .btn.is-copied{background-color:#FFFFFF;color:#181818;border-color:#FFFFFF}
-.btn.is-fail{background-color:var(--line);color:var(--fg2)}
+.btn.is-fail{background-color:var(--line);color:var(--fg)}
 
 /* 三态主题切换按钮（右上角） */
 .theme-switch{position:fixed;top:16px;right:16px;z-index:20;
@@ -212,8 +221,10 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
   transition:transform .3s var(--ease),background-color .3s var(--ease)}
 .contact-fab:hover{background-color:rgba(255,255,255,0.10)}
 .contact-fab:active{transform:scale(0.98)}
-.contact-fab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.cd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.10)}
+.contact-fab:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.cd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--panel-line)}
+.contact-val{color:var(--fg);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:24px;padding:2px 0;word-break:break-all}
+.contact-val:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:4px}
 .cd-qr{display:grid;justify-items:center;gap:8px;margin-top:12px}
 .cd-qr .qr-img{width:200px;height:auto;border-radius:16px;object-fit:contain}
 .btn,.theme-switch,.card,.card-thumb,.contact-fab{touch-action:manipulation}
@@ -221,16 +232,19 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
 /* ---------- 滑槽 v4：从信封钮原地展开、信封滑块发光、面板弹出修复 ---------- */
 .contact-track{position:fixed;right:16px;bottom:16px;z-index:20;
   height:64px;border-radius:999px;display:flex;align-items:center;
-  border:none;background-color:rgba(46,46,46,0.72);
+  border:1px solid var(--panel-line);background-color:var(--track-bg);
   box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),0 0 60px rgba(138,180,168,0.25);box-sizing:border-box;
   -webkit-backdrop-filter:blur(12px) saturate(200%);backdrop-filter:blur(12px) saturate(200%);
   width:0;visibility:hidden;opacity:0;pointer-events:none;
   transition:width .45s var(--ease),opacity .3s var(--ease)}
 body.contact-open .contact-track{width:260px;visibility:visible;opacity:1;pointer-events:auto}
-.contact-track .ct-slot{flex:1;text-align:center;font-size:14px;line-height:20px;font-weight:600;
-  color:var(--fg);opacity:.6;cursor:pointer;user-select:none;white-space:nowrap;padding:0 12px;
-  transition:opacity .3s var(--ease),color .3s var(--ease)}
-.contact-track .ct-slot.is-active,.contact-track .ct-slot.is-near{color:var(--accent);opacity:1}
+.contact-track .ct-slot{flex:1;height:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+  text-align:center;font:inherit;font-size:14px;line-height:20px;font-weight:600;
+  background:none;border:0;border-radius:999px;
+  color:var(--track-fg);cursor:pointer;user-select:none;white-space:nowrap;padding:0 12px;
+  transition:color .3s var(--ease),background-color .2s var(--ease)}
+.contact-track .ct-slot:focus-visible{outline:2px solid var(--fg);outline-offset:-3px}
+.contact-track .ct-slot.is-active,.contact-track .ct-slot.is-near{color:var(--track-active)}
 /* 信封滑块：图标在内，转动看得见；发光只在此滑块上（无槽内高亮带） */
 .contact-knob{position:absolute;top:4px;left:50%;margin-left:-28px;width:56px;height:56px;border-radius:999px;
   --glow:0;
@@ -247,7 +261,7 @@ body.contact-dragging .contact-knob{transition:none;cursor:grabbing}
 /* 面板：fixed 必须带坐标（此前 bug：无坐标落在视口外导致永远看不见） */
 .contact-panel{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) scale(0.2) translateY(40px);
   z-index:21;border-radius:16px;
-  border:none;background-color:rgba(52,52,52,0.8);color:var(--fg);
+  border:1px solid var(--panel-line);background-color:var(--panel-bg);color:var(--fg);
   box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),0 8px 32px rgba(0,0,0,0.35);
   padding:16px;max-width:420px;width:calc(100vw - 48px);
   -webkit-backdrop-filter:blur(4px) saturate(200%);backdrop-filter:blur(4px) saturate(200%);
@@ -255,6 +269,7 @@ body.contact-dragging .contact-knob{transition:none;cursor:grabbing}
   transition:opacity .7s var(--ease),transform .7s var(--ease),filter .7s var(--ease),visibility .7s}
 body.contact-panel-open .contact-panel.is-active{opacity:1;pointer-events:auto;visibility:visible;
   transform:translateX(-50%) scale(1) translateY(0);filter:blur(0);
+  transition:opacity .7s var(--ease),transform .7s var(--ease),filter .7s var(--ease),visibility 0s;
   box-shadow:inset 0 1px 1px rgba(255,255,255,0.25),0 0 32px 6px rgba(138,180,168,0.35)}
 .contact-panel.is-out{opacity:0;pointer-events:none;visibility:visible;
   transform:translateX(-50%) scale(0.2) translateY(40px);filter:blur(8px)}
@@ -273,6 +288,7 @@ body.contact-open .contact-fab{opacity:0;pointer-events:none;transform:scale(0.5
 /* v5q：去掉「减少动画」分支，电脑与手机表现一致 */
 
 #lib3d{position:fixed;inset:0;z-index:80;background:#0b0b0b;outline:none;touch-action:none}
+#lib3d:focus-visible{outline:2px solid #8ab4a8;outline-offset:-4px}
 #lib3d canvas{display:block;width:100%;height:100%;touch-action:none}
 /* 退出键：独立液态玻璃钮，不挂 .btn 类（避免 data-follow 的 position:relative 把它拉回文档流） */
 .lib-exit{position:fixed;top:16px;right:16px;z-index:90;
@@ -304,13 +320,23 @@ dialog{
 .dialog-cap{margin:12px 0 0;color:var(--fg2);font-size:12px;line-height:16px}
 .dialog-act{margin-top:16px}
 
-/* v5q：去掉「减少动画」分支，电脑与手机表现一致 */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .stage-outer{height:auto}
+  .stage-sticky{position:static;height:auto;padding-block:40px;gap:24px}
+  .stage-panel{position:static;opacity:1;transform:none;pointer-events:auto;margin-block:16px}
+  .stage-line span,.stage-card{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <button class="btn btn--sm btn--ghost theme-switch" id="theme-switch" type="button" aria-label="主题模式">主题 · 跟随系统</button>
-  <section class="hero">
+  <header>
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <button class="btn btn--sm btn--ghost theme-switch" id="theme-switch" type="button" aria-label="主题 · 跟随系统，点击切换主题模式">主题 · 跟随系统</button>
+  </header>
+  <main id="main-content" tabindex="-1">
+  <section class="hero" aria-label="个人简介">
     <div class="hero-in">
       <p class="kicker sr">个人名片</p>
       <div class="hero-row">
@@ -321,6 +347,7 @@ dialog{
         </div>
         <div class="avatar" role="img" aria-label="来自尼比鲁的头像" style="background-image:url(assets/avatar.jpg);background-size:cover;background-position:center"></div>
       </div>
+    </div>
   </section>
 
   <section class="sec" aria-labelledby="works-title">
@@ -344,6 +371,7 @@ dialog{
       </div>
     </div>
   </section>
+  </main>
 
 
   <footer class="foot">
@@ -352,16 +380,20 @@ dialog{
   </footer>
 </div>
 
-<button class="contact-fab" id="contact-fab" type="button" aria-label="联系我" aria-expanded="false">
+<div role="region" aria-label="状态提示" class="sr"><div id="a11y-status" role="status" aria-live="polite" aria-atomic="true"></div></div>
+
+<aside aria-label="联系方式">
+
+<button class="contact-fab" id="contact-fab" type="button" aria-label="联系我" aria-expanded="false" aria-controls="contact-track">
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
     <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/>
     <path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
 </button>
 
-<div class="contact-track" id="contact-track" role="group" aria-label="联系方式切换">
-  <div class="ct-slot" id="ct-mail" role="button" tabindex="0" aria-pressed="false">邮箱</div>
-  <div class="ct-slot" id="ct-wechat" role="button" tabindex="0" aria-pressed="false">抖音</div>
+<div class="contact-track" id="contact-track" role="group" aria-label="联系方式切换" inert>
+  <button class="ct-slot" id="ct-mail" type="button" aria-pressed="false" aria-controls="cp-mail">邮箱</button>
+  <button class="ct-slot" id="ct-wechat" type="button" aria-pressed="false" aria-controls="cp-wechat">抖音</button>
   <div class="contact-knob" id="contact-knob" aria-hidden="true">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
       <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/>
@@ -370,24 +402,36 @@ dialog{
   </div>
 </div>
 
-<div class="contact-panel" id="cp-mail" role="dialog" aria-label="邮箱联系">
+<div class="contact-panel" id="cp-mail" role="dialog" aria-modal="true" aria-label="邮箱联系" aria-hidden="true" inert>
   <div class="cp-head"><span>邮箱</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
   <div class="cd-row"><span class="t-title-5">邮箱</span><a class="contact-val" href="mailto:422537976xingjunyue@gmail.com" data-copy="422537976xingjunyue@gmail.com">422537976xingjunyue@gmail.com</a><button class="btn btn--sm btn--ghost" type="button" data-copy-btn data-copy="422537976xingjunyue@gmail.com" aria-label="复制邮箱">复制</button></div>
 </div>
 
-<div class="contact-panel" id="cp-wechat" role="dialog" aria-label="抖音">
+<div class="contact-panel" id="cp-wechat" role="dialog" aria-modal="true" aria-label="抖音" aria-hidden="true" inert>
   <div class="cp-head"><span>抖音</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
   <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
 </div>
+</aside>
 
 <script>
 (function(){
   var fab=document.getElementById('contact-fab'),track=document.getElementById('contact-track');
   var knob=document.getElementById('contact-knob'),slots={mail:document.getElementById('ct-mail'),wechat:document.getElementById('ct-wechat')};
   var panels={mail:document.getElementById('cp-mail'),wechat:document.getElementById('cp-wechat')};
-  var side='',open=false,dragging=false,anim=true,offset=0;
+  var side='',open=false,dragging=false,offset=0;
+  var rmq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  var anim=!(rmq&&rmq.matches);
+  if(rmq&&rmq.addEventListener){rmq.addEventListener('change',function(e){anim=!e.matches;});}
   var SPAN=92;   /* 行程：-92 → +92，0 = 居中 */
-  /* v5q：不再因系统「减少动画」关掉动效 */
+  function focusables(root){
+    return Array.prototype.filter.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'),function(el){
+      var r=el.getBoundingClientRect();return r.width>0&&r.height>0;
+    });
+  }
+  function setPanelActive(p,on){
+    p.setAttribute('aria-hidden',on?'false':'true');
+    if(on){p.removeAttribute('inert');}else{p.setAttribute('inert','');}
+  }
   function knobXY(){var r=track.getBoundingClientRect();
     return [r.left+r.width/2+offset+28, r.top+32];}
   /* 滑块自发光：居中无光、越偏越亮，与位移成正比；只亮滑块本身，无外圈辉光 */
@@ -410,20 +454,31 @@ dialog{
     var p=panels[s],r=p.getBoundingClientRect(),k=knobXY();
     p.style.transformOrigin=anim?(k[0]-r.left)+'px '+(k[1]-r.top)+'px':'center';
     document.body.classList.add('contact-panel-open');
-    if(old&&anim){var o2=panels[old],ro=o2.getBoundingClientRect();
-      o2.style.transformOrigin=(k[0]-ro.left)+'px '+(k[1]-ro.top)+'px';
-      o2.classList.remove('is-active');o2.classList.add('is-out');
-      setTimeout(function(){o2.classList.remove('is-out')},700);}
+    if(old){var o2=panels[old];
+      setPanelActive(o2,false);
+      if(anim){var ro=o2.getBoundingClientRect();
+        o2.style.transformOrigin=(k[0]-ro.left)+'px '+(k[1]-ro.top)+'px';
+        o2.classList.remove('is-active');o2.classList.add('is-out');
+        setTimeout(function(){o2.classList.remove('is-out')},700);}
+      else{o2.classList.remove('is-active','is-out');}}
+    setPanelActive(p,true);
     p.classList.remove('is-out');p.classList.add('is-active');
+    if(window.__announce){window.__announce(s==='mail'?'已打开邮箱联系面板':'已打开抖音联系面板');}
+    setTimeout(function(){
+      if(!open||side!==s){return;}
+      var target=p.querySelector('[data-copy-btn]')||p.querySelector('[data-cp-close]');
+      if(target){target.focus();}
+    },anim?80:0);
   }
   function snap(o){
     var frac=Math.abs(o)/SPAN,s=o<0?'mail':'wechat';
-    knob.style.transition='transform .25s var(--ease),box-shadow .25s var(--ease)';
+    knob.style.transition=anim?'transform .25s var(--ease),box-shadow .25s var(--ease)':'none';
     if(frac<0.25){ /* 弹回正中：一切复位（近端亮、aria、面板、发光全清） */
       setX(0);near(0);
       setTimeout(function(){knob.style.transition=''},260);
       document.body.classList.remove('contact-panel-open');
       panels.mail.classList.remove('is-active');panels.wechat.classList.remove('is-active');
+      setPanelActive(panels.mail,false);setPanelActive(panels.wechat,false);
       slots.mail.classList.remove('is-active','is-near');slots.wechat.classList.remove('is-active','is-near');
       slots.mail.setAttribute('aria-pressed','false');slots.wechat.setAttribute('aria-pressed','false');
       side='';return;}
@@ -431,28 +486,55 @@ dialog{
     setTimeout(function(){knob.style.transition=''},260);
     var old=(s!==side)?side:null;side=s;
     slots.mail.classList.toggle('is-active',s==='mail');slots.wechat.classList.toggle('is-active',s==='wechat');
-    slots.mail.setAttribute('aria-pressed',s==='mail');slots.wechat.setAttribute('aria-pressed',s==='wechat');
+    slots.mail.setAttribute('aria-pressed',String(s==='mail'));slots.wechat.setAttribute('aria-pressed',String(s==='wechat'));
     if(open)spawn(s,old);
   }
   function openTrack(){open=true;document.body.classList.add('contact-open');fab.setAttribute('aria-expanded','true');
+    track.removeAttribute('inert');
     setX(0);
+    setTimeout(function(){if(open&&!side){slots.mail.focus();}},anim?80:0);
     /* 展开不弹面板：必须拖动吸附后才出（Boss 纠偏：初始必须空白） */
   }
-  function closeTrack(){open=false;document.body.classList.remove('contact-open','contact-panel-open');
+  function closeTrack(restoreFocus){
+    var inside=track.contains(document.activeElement)||panels.mail.contains(document.activeElement)||panels.wechat.contains(document.activeElement)||document.activeElement===fab;
+    open=false;side='';document.body.classList.remove('contact-open','contact-panel-open');
     panels.mail.classList.remove('is-active','is-out');panels.wechat.classList.remove('is-active','is-out');
-    knob.style.transition='transform .3s var(--ease),box-shadow .3s var(--ease)';
+    setPanelActive(panels.mail,false);setPanelActive(panels.wechat,false);
+    slots.mail.classList.remove('is-active','is-near');slots.wechat.classList.remove('is-active','is-near');
+    slots.mail.setAttribute('aria-pressed','false');slots.wechat.setAttribute('aria-pressed','false');
+    track.setAttribute('inert','');
+    knob.style.transition=anim?'transform .3s var(--ease),box-shadow .3s var(--ease)':'none';
     setX(0);
     setTimeout(function(){knob.style.transition=''},320);
-    fab.setAttribute('aria-expanded','false')}
-  fab.addEventListener('click',function(){open?closeTrack():openTrack()});
-  slots.mail.addEventListener('click',function(){knob.style.transition='transform .25s var(--ease),box-shadow .25s var(--ease)';paint(-SPAN);near(-SPAN);
+    fab.setAttribute('aria-expanded','false');
+    if(restoreFocus!==false&&inside){fab.focus();}
+  }
+  fab.addEventListener('click',function(){open?closeTrack(true):openTrack()});
+  slots.mail.addEventListener('click',function(){knob.style.transition=anim?'transform .25s var(--ease),box-shadow .25s var(--ease)':'none';paint(-SPAN);near(-SPAN);
     setTimeout(function(){knob.style.transition=''},260);snap(-SPAN)});
-  slots.wechat.addEventListener('click',function(){knob.style.transition='transform .25s var(--ease),box-shadow .25s var(--ease)';paint(SPAN);near(SPAN);
+  slots.wechat.addEventListener('click',function(){knob.style.transition=anim?'transform .25s var(--ease),box-shadow .25s var(--ease)':'none';paint(SPAN);near(SPAN);
     setTimeout(function(){knob.style.transition=''},260);snap(SPAN)});
-  document.querySelectorAll('[data-cp-close]').forEach(function(b){b.addEventListener('click',closeTrack)});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&open)closeTrack()});
+  track.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      if(document.activeElement===slots.mail){slots.wechat.focus();}else{slots.mail.focus();}
+    }
+  });
+  document.querySelectorAll('[data-cp-close]').forEach(function(b){b.addEventListener('click',function(){closeTrack(true);})});
+  document.addEventListener('keydown',function(e){
+    if(!open)return;
+    if(e.key==='Escape'){e.preventDefault();closeTrack(true);return;}
+    if(e.key==='Tab'&&side){
+      var p=panels[side],fs=focusables(p);
+      if(!fs.length)return;
+      var first=fs[0],last=fs[fs.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      else if(!p.contains(document.activeElement)){e.preventDefault();first.focus();}
+    }
+  });
   document.addEventListener('click',function(e){if(!open)return;
-    if(track.contains(e.target)||panels.mail.contains(e.target)||panels.wechat.contains(e.target)||fab.contains(e.target))return;closeTrack()});
+    if(track.contains(e.target)||panels.mail.contains(e.target)||panels.wechat.contains(e.target)||fab.contains(e.target))return;closeTrack(false)});
   var startX=0,startO=0;
   knob.addEventListener('pointerdown',function(e){dragging=true;startX=e.clientX;startO=offset;
     document.body.classList.add('contact-dragging');knob.setPointerCapture(e.pointerId);e.preventDefault()});
@@ -465,7 +547,7 @@ dialog{
 
 <dialog id="lightbox"></dialog>
 
-<div id="lib3d" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
+<div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
 <script src="js/main.js?v6u"></script>

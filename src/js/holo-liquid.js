@@ -88,10 +88,11 @@
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
     /* v5an：流速很慢（每秒挪不到 5%），30 帧和 60 帧肉眼看不出差别，GPU 省一半，全息窗口里的动画 / 输入更跟手 */
-    function loop(now){if(!running){return;}raf=requestAnimationFrame(loop);if(now-lastD<31){return;}lastD=now;draw(now);}
+    function isReduced(){return !!(document.documentElement.getAttribute('data-reduce-motion')==='on'||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches));}
+    function loop(now){if(!running){return;}if(isReduced()){draw(t0);running=false;return;}raf=requestAnimationFrame(loop);if(now-lastD<31){return;}lastD=now;draw(now);}
     function check(){
       var on=holo.classList.contains('is-on')||holo.classList.contains('is-out');
-      if(on&&!running){running=true;if(!window.ResizeObserver){size(panel.offsetWidth,panel.offsetHeight);}lastD=0;raf=requestAnimationFrame(loop);}
+      if(on&&!running){running=true;if(!window.ResizeObserver){size(panel.offsetWidth,panel.offsetHeight);}lastD=0;if(isReduced()){draw(t0);running=false;}else{raf=requestAnimationFrame(loop);}}
       else if(!on&&running){running=false;cancelAnimationFrame(raf);}
     }
     new MutationObserver(check).observe(holo,{attributes:true,attributeFilter:['class']});
