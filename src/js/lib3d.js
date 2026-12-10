@@ -55,7 +55,8 @@
   function pickTier(){
     var q=(location.search.match(/[?&]libq=(high|medium|low)/)||[])[1];
     if(q){return q;}
-    softGL();try{localStorage.removeItem('nibiru-tier-auto');}catch(e){}   /* v5r：不自动降档（用户要求不压画质） */   /* v5q：浏览器没开硬件加速（软件渲染）时用低档，否则几乎卡死 */
+    if(softGL()){return 'low';}
+    try{localStorage.removeItem('nibiru-tier-auto');}catch(e){}
     return 'medium';   /* v5o：电脑与手机同一画质档，效果一致 */
   }
 
@@ -197,12 +198,11 @@
   function startLoop(){
     if(running||!lib){return;}
     running=true;last=0;frAcc=0;frSince=0;forceFrame=true;hidPaused=false;
+    if(lib.setActive){lib.setActive(true);}
     joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=exhEl.style.display=sndEl.style.display='';sndNearOn=null;sndEl.classList.add('is-far');applyS();
     raf=requestAnimationFrame(loop);
     gyroRearm();   /* v6p：场景就绪后重挂陀螺仪监听（重启传感器） */
     sndActive();sfxLoad();sfxWake();sndNear(true);
-    /* v6a：进场景后趁空闲把展品全息窗口预先搭好（DOM + 液态玻璃的着色器编译 + 底图解码上传），第一次打开不再卡一下 */
-    if(!holo.el){(window.requestIdleCallback||function(f){return setTimeout(f,800);})(function(){if(!holo.el&&lib){holo.el=buildHolo();}},{timeout:4000});}
     if(!host.querySelector('.lib-hint')){
       var h=document.createElement('div');h.className='lib-hint';
       var isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
@@ -225,6 +225,7 @@
   function stop(){
     running=false;hidPaused=false;sfxHalt();
     if(raf){cancelAnimationFrame(raf);raf=0;}
+    if(lib&&lib.setActive){lib.setActive(false);}
   }
   /* v6o 尺寸：任何时候宽或高变了都按容器实际尺寸重设（旧版手机上「只改高度就不 resize」：安卓转屏时宽先到位、高稍后才稳定，
      后到的高度被忽略 → 画布停在旧高度，半边露出底色发黑）。画布样式固定 100% 铺满（不再写 inline px），
@@ -255,9 +256,9 @@
   if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){schedResize(150);});}
   if(window.ResizeObserver){new ResizeObserver(function(){if(lib&&document.body.classList.contains('lib-open')){schedResize(40);}}).observe(host);}
 
-  /* 过场视频：按下「进入展台」时就开始预取，点击后从头播放；loop 保证等待更久时无缝循环 */
+  /* 过场视频：先展示轻量的 poster 图，仅在加载超过 600ms 时才拉取过场视频，避免快网下白白传输 876 KB */
   var VIDEO_SRC='assets/video/lib-enter.mp4?v1',VIDEO_POSTER='assets/video/lib-enter-poster.jpg?v1';
-  var introVid=null;
+  var introVid=null,introVidT=0,loadTimeout=0;
   function getIntroVideo(){
     if(introVid){return introVid;}
     var v=document.createElement('video');
@@ -265,18 +266,26 @@
     v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');
     v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
     v.setAttribute('disablepictureinpicture','');v.setAttribute('aria-hidden','true');
-    v.preload='auto';v.poster=VIDEO_POSTER;v.src=VIDEO_SRC;
+    v.preload='none';v.poster=VIDEO_POSTER;
     introVid=v;return v;
   }
+  function startIntroVideo(v){
+    clearTimeout(introVidT);
+    if(isReducedMotion()){return;}
+    introVidT=setTimeout(function(){
+      if(isReducedMotion()||!v||v!==introVid||!document.body.classList.contains('lib-open')||lib){return;}
+      if(!v.getAttribute('src')){v.src=VIDEO_SRC;}
+      try{v.currentTime=0;}catch(e2){}
+      var pp=v.play();if(pp&&pp.catch){pp.catch(function(){});}
+    },4000);
+  }
   function stopIntroVideo(){
+    clearTimeout(introVidT);introVidT=0;
     if(!introVid){return;}
     try{introVid.pause();}catch(e){}
     introVid.removeAttribute('src');try{introVid.load();}catch(e){}
     introVid=null;
   }
-  ['pointerdown','touchstart','mouseenter','focus'].forEach(function(ev){
-    openBtn.addEventListener(ev,function(){if(!lib){getIntroVideo();}},{passive:true,once:true});
-  });
 
   /* v6o 进入可靠性：任何一步失败（模块 / 贴图 / 模型加载失败、60 s 无进展、加载中显卡上下文丢失且 4 s 内没恢复、页面被浏览器杀掉重载）
      → 不再停在「加载超时 / 返回主页」或悄悄留在主页，而是自动重进（同画质，只是贴图并发更保守），最多 2 次；还不行才给「重试」按钮。 */
@@ -307,7 +316,7 @@
 
   /* 场景模块预取：手指按下 / 鼠标移上「进入」时就开始下载 three.js + 场景脚本，点下去时已在路上（只下载、不建场景） */
   var sceneMod=null;
-  function getSceneMod(){if(!sceneMod){sceneMod=import('./lib3d-scene.js?v6u');sceneMod.catch(function(){sceneMod=null;});}return sceneMod;}
+  function getSceneMod(){if(!sceneMod){sceneMod=import('./lib3d-scene.js?v7a');sceneMod.catch(function(){sceneMod=null;});}return sceneMod;}
   ['pointerdown','touchstart','mouseenter','focus'].forEach(function(ev){
     openBtn.addEventListener(ev,function(){if(!lib&&webglOK()){getSceneMod().catch(function(){});}},{passive:true,once:true});
   });
@@ -327,7 +336,9 @@
   });
   var savedScroll=0;
   function exitLib(fromPop){
+    clearInterval(loadTimeout);loadTimeout=0;stopIntroVideo();
     unlockMouse();closeSet(true);closeHolo(true);closeFolia(true);folSend('pause');if(np.el){np.el.classList.remove('is-on');}
+    if(lib&&lib.wallScreen){lib.wallScreen.setActive(false);}
     document.body.classList.remove('lib-open');document.documentElement.classList.remove('lib-on');setBgInert(false);stop();window.scrollTo(0,savedScroll);
     gyroDetach();sndActive();   /* v6p：离开空间：摘掉陀螺仪监听、暂停大屏视频 */
     if(fromPop!==true&&history.state&&history.state.nibiruLib){popIgnore=Date.now();try{history.back();}catch(e){popIgnore=0;}}
@@ -380,16 +391,16 @@
     function paintDiag(){diag.innerHTML='WebGL: '+st.webgl+'<br>引擎: '+st.engine+'<br>场景: '+st.scene+'<br>首帧: '+st.frame;}
     function setPct(p){p=Math.max(0,Math.min(100,Math.round(p)));fill.style.width=p+'%';}
     host.appendChild(ld);
-    try{vid.currentTime=0;}catch(e2){}
-    if(!isReducedMotion()){var pp=vid.play();if(pp&&pp.catch){pp.catch(function(){});}}
+    startIntroVideo(vid);
     var lastProgress=Date.now(),lostAt=0;
-    var timeout=setInterval(function(){
+    clearInterval(loadTimeout);
+    loadTimeout=setInterval(function(){
       var l=host.querySelector('.lib-loading');
-      if(!l||l.classList.contains('is-done')){clearInterval(timeout);return;}
+      if(!l||l.classList.contains('is-done')||!document.body.classList.contains('lib-open')){clearInterval(loadTimeout);loadTimeout=0;return;}
       if(window.__libLost){if(!lostAt){lostAt=Date.now();}}else{lostAt=0;}
       var lost=lostAt&&Date.now()-lostAt>4000,stuck=Date.now()-lastProgress>60000;   /* v5q：60 s 无进展才算卡住（模型 / 贴图按字节报进度，慢网不会误报） */
       if(lost||stuck){
-        clearInterval(timeout);
+        clearInterval(loadTimeout);loadTimeout=0;
         if(retryEnter(lost?'加载中显卡上下文丢失':'加载超时')){return;}
         showStuck(l,lost?'显卡暂时不可用':'加载超时');
       }
@@ -694,8 +705,10 @@
       },function(err){msg.textContent=(err&&err.message==='nocrypto')?'当前浏览器不支持解锁（需要 https）':'密钥不正确';f.querySelector('.holo__lock-in').select();});
     });
   }
+  var holoOutT=0;
   function openHolo(){
     if(!lib||holo.open||fol.open){return;}
+    clearTimeout(holoOutT);holoOutT=0;
     if(!holo.el){holo.el=buildHolo();}
     holoTrigger=document.activeElement;
     holo.open=true;keys={};joy=null;drag=null;unlockMouse();
@@ -709,15 +722,18 @@
     holoShow(holo.i);
     var cl=holo.el.querySelector('.holo__close');if(cl){setTimeout(function(){if(holo.open&&!lockFor){cl.focus();}},30);}
   }
-  function closeHolo(silent){
-    if(!holo.open){return;}
+  function closeHolo(immediate){
+    clearTimeout(holoOutT);holoOutT=0;
+    if(!holo.open){if(immediate&&holo.el){holo.el.classList.remove('is-out');}return;}
     hideLock(true);
     holo.open=false;
-    holo.el.classList.remove('is-on');holo.el.classList.add('is-out');
+    holo.el.classList.remove('is-on');
+    if(immediate){holo.el.classList.remove('is-out');}
+    else{holo.el.classList.add('is-out');holoOutT=setTimeout(function(){holoOutT=0;if(holo.el&&!holo.open){holo.el.classList.remove('is-out');}},460);}
     joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=exhEl.style.display=sndEl.style.display='';
     if(lib&&lib.highlight){lib.highlight(null);}
     syncNP();
-    if(!silent){
+    if(!immediate){
       if(holoTrigger&&holoTrigger!==document.body&&host.contains(holoTrigger)&&getComputedStyle(holoTrigger).display!=='none'){holoTrigger.focus();}
       else{host.focus();}
     }
@@ -935,11 +951,13 @@
     ws.setActive(want);
   }
   var wallDbgEl=null;
-  setInterval(function(){
-    var ws=lib&&lib.wallScreen;if(!ws||!ws.dbg){return;}
-    if(!wallDbgEl){wallDbgEl=document.createElement('div');wallDbgEl.style.cssText='position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:99;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.7);color:#9f9;font:12px/1.4 monospace;pointer-events:none;max-width:92vw';host.appendChild(wallDbgEl);}
-    wallDbgEl.textContent=wallDiag()+' · '+ws.probe();
-  },1000);
+  if(/[?&]walldbg=1/.test(location.search)){
+    setInterval(function(){
+      var ws=lib&&lib.wallScreen;if(!ws||!ws.dbg){return;}
+      if(!wallDbgEl){wallDbgEl=document.createElement('div');wallDbgEl.style.cssText='position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:99;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.7);color:#9f9;font:12px/1.4 monospace;pointer-events:none;max-width:92vw';host.appendChild(wallDbgEl);}
+      wallDbgEl.textContent=wallDiag()+' · '+ws.probe();
+    },1000);
+  }
   function wallDiag(){var ws=lib&&lib.wallScreen;return (WALL_MOVE?'moveBefore✓':'moveBefore✗')+' · iframe'+(fol.frame?(ws&&fol.frame.parentNode===ws.mount?'在墙上':'在面板'):'未加载')+' · 播放'+(np.st&&np.st.playing?'中':'停')+(ws?' · '+ws.diag():'');}
   function syncNP(){
     syncWall();
@@ -1173,7 +1191,7 @@
     var ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     var safari=/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua),a=document.createElement('audio');
     var ogg=!ios&&!safari&&!!(a.canPlayType&&a.canPlayType('audio/ogg; codecs="opus"'));
-    return 'assets/sfx/steps.'+(ogg?'ogg':'m4a')+'?v6u';
+    return 'assets/sfx/steps.'+(ogg?'ogg':'m4a')+'?v7a';
   }
   function sfxCtx(){
     if(SFX.ctx){return SFX.ctx;}

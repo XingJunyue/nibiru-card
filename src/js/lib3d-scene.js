@@ -2,22 +2,15 @@
    布局：主厅（下沉玻璃槽 + 中央台 + 台阶 + 白色模块化书格墙）/ 左侧资料室 / 右侧 EXHIBITION HALL 展厅
    静态几何全部来自 lib/scene.glb（meshopt 压缩）；本文件只负责材质、光照图、探针、后期、行走碰撞 */
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
-import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
-import {Pass, FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createHero, HERO_LAYER} from './lib3d-hero.js?v5n';
+import {
+  GLTFLoader, MeshoptDecoder, EffectComposer, RenderPass, UnrealBloomPass,
+  GTAOPass, SMAAPass, ShaderPass, Pass, FullScreenQuad, RoundedBoxGeometry,
+  FXAAShader, mergeGeometries
+} from 'three';
 
+const HERO_LAYER = 3;
 const BASE = new URL('../assets/lib/', import.meta.url).href;
-const VER = 'v4a';
+const VER = 'v7a';
 
 let mipBiasApplied = null;
 function applyMipBias(b) {
@@ -48,8 +41,9 @@ export async function createLibrary(opts) {
   const HIGH = tier === 'high', LOW = tier === 'low';
   const onProgress = opts.onProgress || function () {};
   /* v6k：场景状态变了（贴图到达、尺寸、墙面数据、探针重拍）→ 外层主循环下一帧立刻画，不等静止时的低频节拍 */
-  let sceneDirty = true;
+  let sceneDirty = true, sceneActive = true;
   const markDirty = () => { sceneDirty = true; };
+  const yieldMain = () => new Promise(r => setTimeout(r, 0));
 
   /* ---------- 渲染器 ---------- */
   const renderer = new THREE.WebGLRenderer({antialias: false, powerPreference: 'high-performance', stencil: false, alpha: true});   /* v5aa：alpha 给资料室显示屏墙「开洞」用，平时最后一道 pass 把 alpha 写回 1 */
@@ -106,15 +100,17 @@ export async function createLibrary(opts) {
     }, undefined, () => { texFree(); rej(new Error('贴图加载失败：' + url)); })));
   }
   const T = {};
-  /* 先用 1K 贴图把场景跑起来；桌面档首帧后再换 2K（渐进加载） */
-  SETS.forEach(s => ['col', 'nrm', 'arm'].forEach(k => track(loadTex(BASE + s + '_' + k + '_1k.webp?' + VER, k === 'col').then(t => { T[s + '_' + k] = t; }), 1)));
-  track(loadTex(BASE + 'grate_opa_1k.webp?' + VER, false).then(t => { T.grate_opa = t; }), 0.3);
-  track(loadTex(BASE + 'books.webp?' + VER, true).then(t => { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; T.books = t; }), 0.5);
-  /* v6h：水泥墙 → 彩色大理石云纹（流动）。底图是用户给的流体大理石照片，片元里用一张可平铺的噪声图做两层域扭曲（同展台全息背景的手法，
-     但不用逐像素 fbm，只多 3 次取样，手机也扛得住）。光照图是辐照度，换底色不用重新烘焙。?libmarble=0 关掉 */
   const MARBLE = !/[?&]libmarble=0/.test(location.search);
+  /* v7a：MARBLE 模式下 concrete / concreteLight / rock 贴图会被着色器覆盖，不再白白下载；cork 贴图推迟到接近资料室再加载 */
+  const INIT_SETS = MARBLE
+    ? ['floor', 'metal', 'corr', 'shutter', 'wood', 'grate', 'steel']
+    : ['floor', 'conc', 'conc2', 'rock', 'metal', 'corr', 'shutter', 'wood', 'grate', 'steel'];
+  INIT_SETS.forEach(s => ['col', 'nrm', 'arm'].forEach(k => track(loadTex(BASE + s + '_' + k + '_1k.webp?' + VER, k === 'col').then(t => { T[s + '_' + k] = t; }), 1)));
+  if (MARBLE) track(loadTex(BASE + 'conc2_nrm_1k.webp?' + VER, false).then(t => { T.conc2_nrm = t; }), 0.3);
+  track(loadTex(BASE + 'grate_opa_1k.webp?' + VER, false).then(t => { T.grate_opa = t; }), 0.3);
+  /* v6h：水泥墙 → 彩色大理石云纹（流动）。v7a：噪声图 128×128 足够双线性平滑采样，首进 CPU 耗时降为 1/4 */
   const mbNz = (function () {
-    const N = 256, d = new Uint8Array(N * N * 4);
+    const N = 128, d = new Uint8Array(N * N * 4);
     const lat = (g, seed) => { const a = new Float32Array(g * g); let x = seed; for (let i = 0; i < a.length; i++) { x = (x * 16807) % 2147483647; a[i] = x / 2147483647; } return a; };
     const oct = [[4, 0.5], [8, 0.25], [16, 0.125], [32, 0.0625]];
     const L = [0, 1, 2, 3].map(c => oct.map(([g], k) => lat(g, 1234 + c * 97 + k * 13)));
@@ -137,7 +133,7 @@ export async function createLibrary(opts) {
   const mbTexU = {value: null}, jdTexU = {value: null};
   /* v6i：岩石墙 → 汉白玉（白底、冷灰细脉带一点淡紫，呼应彩色云纹），静态，世界坐标投影 */
   if (MARBLE) track(loadTex(BASE + 'jade_wall.webp?v6i', true).then(t => { jdTexU.value = t; }), 0.2);
-  if (MARBLE) track(loadTex(BASE + (TOUCH || LOW ? 'marble_wall_1k' : 'marble_wall') + '.webp?v6h', true).then(t => { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; mbTexU.value = t; }), 0.5);
+  if (MARBLE) track(loadTex(BASE + (HIGH && !TOUCH ? 'marble_wall' : 'marble_wall_1k') + '.webp?v6h', true).then(t => { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; mbTexU.value = t; }), 0.5);
   const LM = {};
   track(loadTex(BASE + (LOW ? 'lm_lo' : 'lm_hi') + '.webp?v5ae', true).then(t => {
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; t.channel = 1; LM.tex = t;
@@ -162,6 +158,7 @@ export async function createLibrary(opts) {
     fetch(BASE + 'exhibit_meta.json?v5').then(r => r.json()).catch(() => ({cells: [], strip: {}}))
   ]);
   await Promise.all(jobs);
+  await yieldMain();
 
   /* ---------- 画布贴图（屏幕 / 标识 / 软木板等，含中文） ---------- */
   function canvasTex(w, h, draw, srgb) {
@@ -256,27 +253,34 @@ export async function createLibrary(opts) {
       ['NIBIRU ARCHIVE', 'COLLECTION SERIES', 'EXHIBIT ' + p[0] + ' / 03'].forEach((s, k) => g.fillText(s, 42, 360 + k * 36));
     });
   });
-  /* 软木板：扫描软木底 + 灰色地形图 + 纸条 / 照片 / 红线 */
-  C.cork = canvasTex(2048, 1024, function (g, w, h) {
-    const img = T.cork_col.image;
-    for (let x = 0; x < w; x += 1024) g.drawImage(img, x, 0, 1024, 1024);
-    g.fillStyle = 'rgba(30,22,14,0.45)'; g.fillRect(0, 0, w, h);
-    /* 地形图：用岩石扫描贴图去色当“航拍地形”，再叠等高线 */
-    g.save(); g.beginPath(); g.rect(90, 50, 1868, 924); g.clip();
-    g.filter = 'grayscale(1) contrast(1.15) brightness(0.8)';
-    const rimg = T.rock_col.image;
-    for (let x = 90; x < 1960; x += 700) for (let y = 50; y < 980; y += 700) g.drawImage(rimg, x, y, 700, 700);
-    g.filter = 'none';
-    g.fillStyle = 'rgba(70,76,80,0.35)'; g.fillRect(90, 50, 1868, 924);
-    g.strokeStyle = 'rgba(230,230,220,0.18)'; g.lineWidth = 2;
-    for (let k = 0; k < 22; k++) { g.beginPath(); const cx = 90 + rnd() * 1868, cy = 50 + rnd() * 924, r0 = 30 + rnd() * 120; for (let a = 0; a <= 6.3; a += 0.2) { const r = r0 * (1 + 0.25 * Math.sin(a * 3 + k)); const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 0.7; if (a === 0) g.moveTo(px, py); else g.lineTo(px, py); } g.stroke(); }
-    g.restore();
-    g.strokeStyle = '#1a1a1a'; g.lineWidth = 6; g.strokeRect(90, 50, 1868, 924);
-    g.strokeStyle = 'rgba(20,20,20,0.45)'; g.lineWidth = 3;
-    for (let k = 0; k < 40; k++) { g.beginPath(); let x = 240 + rnd() * 1560, y = 80 + rnd() * 860; g.moveTo(x, y); for (let s = 0; s < 10; s++) { x += (rnd() - 0.5) * 140; y += (rnd() - 0.5) * 90; g.lineTo(Math.max(240, Math.min(1800, x)), Math.max(80, Math.min(940, y))); } g.stroke(); }
-    /* v5i：纸条和红线去掉，板上改贴海报（独立贴图，原图分辨率，见下方 POSTERS） */
-  });
-  C.peg = canvasTex(1024, 512, function (g, w, h) { g.fillStyle = '#8d9093'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = 'rgba(0,0,0,' + (rnd() * 0.05) + ')'; g.fillRect(rnd() * w, rnd() * h, 3, 3); } g.fillStyle = '#26272a'; for (let y = 8; y < h; y += 16) for (let x = 8; x < w; x += 16) { g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill(); } });
+  /* 软木板贴图推迟到接近资料室时再合成（避免首进时同步绘制 2048×1024 + ctx.filter 阻塞主线程） */
+  function buildCorkTex() {
+    if (C.cork) return C.cork;
+    C.cork = canvasTex(2048, 1024, function (g, w, h) {
+      if (T.cork_col && T.cork_col.image) {
+        const img = T.cork_col.image;
+        for (let x = 0; x < w; x += 1024) g.drawImage(img, x, 0, 1024, 1024);
+      } else {
+        g.fillStyle = '#5c4632'; g.fillRect(0, 0, w, h);
+      }
+      g.fillStyle = 'rgba(30,22,14,0.45)'; g.fillRect(0, 0, w, h);
+      g.save(); g.beginPath(); g.rect(90, 50, 1868, 924); g.clip();
+      if (T.rock_col && T.rock_col.image) {
+        g.filter = 'grayscale(1) contrast(1.15) brightness(0.8)';
+        const rimg = T.rock_col.image;
+        for (let x = 90; x < 1960; x += 700) for (let y = 50; y < 980; y += 700) g.drawImage(rimg, x, y, 700, 700);
+        g.filter = 'none';
+      }
+      g.fillStyle = 'rgba(70,76,80,0.35)'; g.fillRect(90, 50, 1868, 924);
+      g.strokeStyle = 'rgba(230,230,220,0.18)'; g.lineWidth = 2;
+      for (let k = 0; k < 22; k++) { g.beginPath(); const cx = 90 + rnd() * 1868, cy = 50 + rnd() * 924, r0 = 30 + rnd() * 120; for (let a = 0; a <= 6.3; a += 0.2) { const r = r0 * (1 + 0.25 * Math.sin(a * 3 + k)); const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 0.7; if (a === 0) g.moveTo(px, py); else g.lineTo(px, py); } g.stroke(); }
+      g.restore();
+      g.strokeStyle = '#1a1a1a'; g.lineWidth = 6; g.strokeRect(90, 50, 1868, 924);
+      g.strokeStyle = 'rgba(20,20,20,0.45)'; g.lineWidth = 3;
+      for (let k = 0; k < 40; k++) { g.beginPath(); let x = 240 + rnd() * 1560, y = 80 + rnd() * 860; g.moveTo(x, y); for (let s = 0; s < 10; s++) { x += (rnd() - 0.5) * 140; y += (rnd() - 0.5) * 90; g.lineTo(Math.max(240, Math.min(1800, x)), Math.max(80, Math.min(940, y))); } g.stroke(); }
+    });
+    return C.cork;
+  }
   C.blueprint = canvasTex(1024, 640, function (g, w, h) {
     g.fillStyle = '#d8dcdf'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,50,60,0.25)'; g.lineWidth = 1;
     for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
@@ -293,10 +297,15 @@ export async function createLibrary(opts) {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     for (let y = 8; y < h; y += 10) for (let x = 10; x < w - 10; x += 7) if (rnd() < 0.5) { g.fillStyle = rnd() < 0.85 ? '#3aa8ff' : '#9effd8'; g.fillRect(x, y, 3, 2); }
   });
+  await yieldMain();
 
   /* ---------- 反射探针 + 烘焙光照的着色器补丁 ---------- */
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const roomEnv = pmrem.fromScene(new THREE.Scene(), 0.04).texture;   /* 占位（全黑），探针捕获后替换 */
+  const _envScene = new THREE.Scene();
+  _envScene.background = new THREE.Color(0x181c22);
+  const _envLight = new THREE.HemisphereLight(0xdce8f8, 0x24201c, 1.4);
+  _envScene.add(_envLight);
+  const roomEnv = pmrem.fromScene(_envScene, 0.04).texture;   /* 轻量中性占位环境，首帧立即可用，真实探针首帧后异步替换 */
   let probeEnv = roomEnv;   /* 探针捕获后的主厅反射，给后加的展品玻璃用 */
   const PROBES = [
     {pos: new THREE.Vector3(0, 2.6, -4), min: new THREE.Vector3(-15.2, -1.0, -28.3), max: new THREE.Vector3(15.2, 10, 14.1)},
@@ -506,9 +515,9 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     red: flat(0x9a1c18, 0.45, 0.1),
     rubber: flat(0x161616, 0.9, 0),
     cable: flat(0x1c1c1e, 0.55, 0),
-    book: flat(0xd6d6d6, 0.78, 0, {map: T.books}),
-    cork: flat(0xffffff, 0.9, 0, {map: C.cork, normalMap: T.cork_nrm, normalScale: N1(0.6)}),
-    peg: flat(0xffffff, 0.6, 0.4, {map: C.peg}),
+    book: flat(0xd6d6d6, 0.78, 0),
+    cork: flat(0x4c3c2c, 0.9, 0),
+    peg: flat(0x55585c, 0.6, 0.4),
     blueprint: flat(0xffffff, 0.8, 0, {map: C.blueprint}),
     cutmat: flat(0x0f3a36, 0.7, 0),
     board0: flat(0xffffff, 0.5, 0, {map: C.board0}), board1: flat(0xffffff, 0.5, 0, {map: C.board1}), board2: flat(0xffffff, 0.5, 0, {map: C.board2}),
@@ -569,6 +578,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       m.customProgramCacheKey = () => 'bake_' + group + (m.defines.REFL_FLOOR !== undefined ? '_rf' : '') + (m.defines.MARBLE !== undefined ? '_mb' : '') + (m.defines.JADE !== undefined ? '_jd' : '');
       m.userData.mbK = base.userData.mbK;
       m.userData.set = base.userData.set;
+      m.userData.matName = name;
       bakedMats.push(m);
     }
     variants.set(key, m);
@@ -700,9 +710,14 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       tryPlay().then(state); state();
     }
     function tick() {
-      if (!vid) return;
       camera.updateMatrixWorld(); _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_m);
-      inView = mesh.visible && _f.intersectsBox(box);
+      inView = _f.intersectsBox(box);
+      if (!vid) {
+        /* v7a：大屏背对出生点，首次进入视野或走近时才创建 <video> 下载视频，避免首进抢占带宽 */
+        if (active && sceneActive && inView) create();
+        return;
+      }
+      inView = mesh.visible && inView;
       /* v6s 省电：静音且大屏不在视野里超过 1.5 秒 → 暂停解码；回到视野立刻续播（循环片，看不出断点）。开着声音时照常一直播 */
       const now = performance.now();
       if (inView) outAt = 0; else if (!outAt) outAt = now;
@@ -717,8 +732,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       setActive(on) {   /* 进空间 / 回到前台 = true；离开空间 / 切后台 = false */
         on = !!on; if (on === active) return; active = on;
         if (on) {
-          if (!vid) { clearTimeout(timer); timer = setTimeout(() => { if (active) create(); }, 2500); }
-          else tryPlay().then(state);
+          if (vid) tryPlay().then(state);
         } else { clearTimeout(timer); if (vid) vid.pause(); }
       },
       setSound(on) {   /* 在用户手势里调用：开声音 = unmute 并 play */
@@ -793,7 +807,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     mesh.matrixAutoUpdate = false; mesh.updateMatrix(); mesh.visible = false; mesh.frustumCulled = true;
     scene.add(mesh); mesh.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(mesh);
-    let cur = 0, texA = null, texB = null, loadingB = false, tDwell = 0, tTr = -1, hold = false, inView = false, alive = true;
+    let cur = 0, texA = null, texB = null, loadingB = false, started = false, tDwell = 0, tTr = -1, hold = false, inView = false, alive = true;
     function load(i) {
       return new Promise((res, rej) => texLoader.load(urls[i], t => {
         t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
@@ -803,14 +817,15 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       }, undefined, () => rej(new Error('壁纸加载失败：' + urls[i]))));
     }
     function loadNext() {
-      if (loadingB || texB || !alive) return;
+      if (loadingB || texB || !alive || !sceneActive) return;
       loadingB = true;
       load((cur + 1) % N).then(t => { loadingB = false; if (!alive) { t.dispose(); return; } texB = t; U2.tB.value = t; }).catch(e => { loadingB = false; console.warn(e.message); });
     }
-    /* 首屏不抢带宽：场景跑起来 2.5 秒后再拉第一张 */
-    setTimeout(() => {
-      load(0).then(t => { if (!alive) { t.dispose(); return; } texA = t; U2.tA.value = t; mesh.visible = true; markDirty(); loadNext(); }).catch(e => console.warn(e.message));
-    }, 2500);
+    function startLoad() {
+      if (started || !alive) return;
+      started = true;
+      load(0).then(t => { if (!alive) { t.dispose(); return; } texA = t; U2.tA.value = t; mesh.visible = true; markDirty(); loadNext(); }).catch(e => { started = false; console.warn(e.message); });
+    }
     function finish() {
       if (texA) texA.dispose();
       texA = texB; texB = null; U2.tA.value = texA; U2.tB.value = blank; U2.uP.value = 0;
@@ -819,6 +834,10 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     }
     const _f = new THREE.Frustum(), _m = new THREE.Matrix4();
     function tick(dt) {
+      if (!started) {
+        if (sceneActive && camera.position.x > 9) startLoad();
+        return;
+      }
       if (!texA) return;
       camera.updateMatrixWorld(); _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _f.setFromProjectionMatrix(_m);
       inView = _f.intersectsBox(box);
@@ -927,6 +946,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     window.__libPegCut = removed;
   }
   scene.add(root);
+  await yieldMain();
 
   /* ---------- v5n 木托盘 + 木箱：替换原来的方块木箱（真实板条 / 缝隙 / 倒角 + 扫描木纹 PBR，CC0） ---------- */
   {
@@ -1128,8 +1148,8 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       }
     });
   });
-  /* ---------- 资料室软木板上的海报：原图直接当贴图（不压缩、不缩放），白边纸 + 图钉 ---------- */
-  /* 三行排版：每行同高、不重叠，整体在软木板内居中；原图直接当贴图 */
+  /* ---------- 资料室软木板上的海报：按需加载（靠近资料室时才拉取 12 张海报原图，限并发 4） ---------- */
+  const posterQueue = [];
   const POSTER_ROWS = [
     [['fzd-2.jpg', 1080 / 713], ['p8.jpg', 607 / 1080], ['p5.jpg', 1200 / 957], ['p2.jpg', 1170 / 900]],
     [['fzd-1.jpg', 1200 / 781], ['zjk-1.jpg', 1000 / 1500], ['zjk-2.jpg', 1200 / 753], ['p4.jpg', 1200 / 1431]],
@@ -1165,11 +1185,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
         const paper = new THREE.Mesh(new THREE.PlaneGeometry(ww, H + MARGIN * 2), paperMat); paper.position.z = 0.004; inner.add(paper);
         const img = new THREE.Mesh(new THREE.PlaneGeometry(w, H), new THREE.MeshBasicMaterial({color: 0x555555, fog: false}));
         img.position.z = 0.007; inner.add(img);
-        texLoader.load(posterBase + q[0] + '?v2', t => {
-          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.generateMipmaps = true;
-          t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-          img.material.map = t; img.material.color.setScalar(0.82); img.material.needsUpdate = true; markDirty();
-        });
+        posterQueue.push({img, url: posterBase + q[0] + '?v2'});
         [-1, 1].forEach(c => { const pin = new THREE.Mesh(pinGeo, pinMat); pin.position.set(c * (w / 2 - 0.015), H / 2 + MARGIN - 0.02, 0.018); inner.add(pin); });
         exhibitGroup.add(grp);
       });
@@ -1262,13 +1278,13 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
   ROWL.ch = Math.floor((folCanvas.height - ROWL.top - 54 - ROWL.gap) / 2);
   ROWL.left = (folCanvas.width - (ROWL.cols * ROWL.cw + (ROWL.cols - 1) * ROWL.gap)) / 2;
   const FOL_SCROLL = !!renderer.capabilities.isWebGL2;
-  const FOL_PER_ROW = FOL_SCROLL ? Math.max(10, Math.min(20, Math.floor(renderer.capabilities.maxTextureSize / ROWL.pitch))) : ROWL.cols;
+  const FOL_PER_ROW = FOL_SCROLL ? Math.max(8, Math.min(10, Math.floor(renderer.capabilities.maxTextureSize / ROWL.pitch))) : ROWL.cols;
   const FOL_SPEED = 46;   /* 画布像素 / 秒（约 9 cm/s）；v5af 从 34 调快一点 */
   /* v5af：整张歌单轮流上墙。每个卡位记着自己放的是第几首；卡位滚出画面后换成下一首（封面先预载好），
      所以转一圈回来就是新歌。歌单按 100 首一页往后读，封面只留在墙上的和接下来要上的，其余释放。 */
   const folSlot = [[], []], folVis = [[], []];
   let folCursor = 0;
-  const FOL_AHEAD = 16;
+  const FOL_AHEAD = 6;
   function folTrack(i) {
     const tr = folData.tracks;
     return tr.length ? tr[i % tr.length] : null;
@@ -1433,14 +1449,26 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     if (!folPaging && folData.loadPage && tr.length < total && want + 40 > tr.length) { folPaging = true; folData.loadPage(tr.length).finally(() => { folPaging = false; }); }
     for (let k = folCursor; k < Math.min(want, tr.length); k++) folCover(tr[k]);
   }
-  const folLoading = {};
+  const folLoading = {}, folCoverQueue = [];
+  let folCoverActive = 0;
+  const FOL_COVER_MAX = 4;
+  function folDrainCovers() {
+    while (folCoverActive < FOL_COVER_MAX && folCoverQueue.length && sceneActive) {
+      const t = folCoverQueue.shift();
+      if (!t || !t.pic || folData.covers[t.id]) { delete folLoading[t.id]; continue; }
+      folCoverActive++;
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+      const done = () => { folCoverActive--; delete folLoading[t.id]; folDrainCovers(); };
+      im.onload = () => { folData.covers[t.id] = im; done(); folOnCover(t.id); };
+      im.onerror = () => { t.pic = null; done(); };
+      im.src = t.pic.replace(/^http:/, 'https:') + '?param=300y300';
+    }
+  }
   function folCover(t) {
     if (!t || !t.pic || folData.covers[t.id] || folLoading[t.id]) return;
     folLoading[t.id] = 1;
-    const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
-    im.onload = () => { delete folLoading[t.id]; folData.covers[t.id] = im; folOnCover(t.id); };
-    im.onerror = () => { delete folLoading[t.id]; t.pic = null; };
-    im.src = t.pic.replace(/^http:/, 'https:') + '?param=400y400';
+    folCoverQueue.push(t);
+    folDrainCovers();
   }
   function folGC() {
     const keep = new Set(), tr = folData.tracks;
@@ -1482,11 +1510,8 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     if (!baseOnly) { folFade.length = 0; drawFolRows(); }
     markDirty();
   }
-  drawFolia();
-  /* v6m：进场就有内容——
-     ① 先用上次成功读到的歌单（localStorage）；第一次来没有缓存就用站内自带的歌单快照（assets/lib/folia_seed.json，同源、11 KB）；
-     ② 同时后台请求 API（首页只要 60 首，体积小一半），超时 30 s，失败按 3/6/12/20/30 s 退避重试 5 次，拿到后更新墙面并写回缓存；
-     ③ 封面逐张到达逐张渐入，不再等一整批。 */
+  /* v7a：Folia 音乐墙 + 软木板 + 12 张海报都在资料室（x < -15），推迟到玩家靠近资料室（x < -10）时才启动，首进 0 请求、0 画布阻塞 */
+  let folBooted = false, archiveLoaded = false;
   const FOL_CACHE = 'nibiru-folia-list-v1', FOL_FIRST = 60;
   let folLive = false;
   const mapS = s => ({id: s.id, name: s.name, artists: (s.ar || []).map(a => a.name).join(', '), album: (s.al && s.al.name) || '', dt: s.dt, pic: s.al && s.al.picUrl});
@@ -1525,6 +1550,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     folPrime();
   }
   function folFetchList(attempt) {
+    if (!sceneActive) return;
     folGet('/playlist/track/all?id=' + FOLIA_WALL.pid + '&limit=' + FOL_FIRST + '&offset=0', 30000).then(l => {
       const raw = ((l && l.songs) || []).map(mapS);
       if (!raw.length) throw new Error('歌单为空');
@@ -1538,19 +1564,23 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       folSetList(null, raw);
       folSave();
     }).catch(e => {
-      if (attempt < 5) setTimeout(() => folFetchList(attempt + 1), [3, 6, 12, 20, 30][attempt] * 1000);   /* 网络慢 / 一时失败：退避重试；墙上一直保持缓存 / 快照的内容 */
-      else console.warn('Folia 墙：歌单读取失败', e && e.message);
+      if (attempt < 5 && sceneActive) setTimeout(() => folFetchList(attempt + 1), [3, 6, 12, 20, 30][attempt] * 1000);   /* 网络慢 / 一时失败：退避重试；墙上一直保持缓存 / 快照的内容 */
+      else if (sceneActive) console.warn('Folia 墙：歌单读取失败', e && e.message);
     });
   }
   function folFetchInfo(attempt) {
+    if (!sceneActive) return;
     folGet('/playlist/detail?id=' + FOLIA_WALL.pid, 30000).then(d => {
       const p = d && d.playlist; if (!p) throw new Error('无歌单信息');
       const info = {owner: (p.creator && p.creator.nickname) || '', count: p.trackCount || 0};
       if (!folData.info || folData.info.owner !== info.owner || folData.info.count !== info.count) { folData.info = info; drawFolia(true); }
       folSave();
-    }).catch(() => { if (attempt < 3) setTimeout(() => folFetchInfo(attempt + 1), [4, 10, 25][attempt] * 1000); });
+    }).catch(() => { if (attempt < 3 && sceneActive) setTimeout(() => folFetchInfo(attempt + 1), [4, 10, 25][attempt] * 1000); });
   }
-  (function folBoot() {
+  function folBoot() {
+    if (folBooted) return;
+    folBooted = true;
+    drawFolia();
     let c = null;
     try { c = JSON.parse(localStorage.getItem(FOL_CACHE) || 'null'); } catch (e) {}
     if (c && c.tracks && c.tracks.length) { folRaw = c.tracks; folSetList(c.info || null, JSON.parse(JSON.stringify(c.tracks))); }
@@ -1558,7 +1588,49 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
       if (sd && sd.tracks && sd.tracks.length && !folLive) folSetList(sd.info || null, sd.tracks);
     }).catch(() => {});
     folFetchList(0); folFetchInfo(0);
-  })();
+  }
+  let pActive = 0;
+  function drainPosters() {
+    while (pActive < 4 && posterQueue.length && sceneActive) {
+      const item = posterQueue.shift();
+      pActive++;
+      texLoader.load(item.url, t => {
+        pActive--;
+        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        item.img.material.map = t; item.img.material.color.setScalar(0.82); item.img.material.needsUpdate = true;
+        markDirty(); drainPosters();
+      }, undefined, () => { pActive--; drainPosters(); });
+    }
+  }
+  function ensureArchiveLoaded() {
+    if (archiveLoaded) return;
+    archiveLoaded = true;
+    folBoot();
+    /* 软木板贴图 + 书脊贴图按需加载 */
+    const corkJobs = [
+      loadTex(BASE + 'cork_col_1k.webp?' + VER, true).then(t => { T.cork_col = t; }).catch(() => {}),
+      loadTex(BASE + 'cork_nrm_1k.webp?' + VER, false).then(t => { T.cork_nrm = t; }).catch(() => {})
+    ];
+    if (!T.rock_col) corkJobs.push(loadTex(BASE + 'rock_col_1k.webp?' + VER, true).then(t => { T.rock_col = t; }).catch(() => {}));
+    Promise.all(corkJobs).then(() => {
+      const ct = buildCorkTex();
+      const applyCork = m => { m.color.setHex(0xffffff); m.map = ct; if (T.cork_nrm) { m.normalMap = T.cork_nrm; m.normalScale = N1(0.6); } m.needsUpdate = true; };
+      applyCork(MAT.cork);
+      bakedMats.forEach(m => { if (m.userData.matName === 'cork') applyCork(m); });
+      markDirty();
+    });
+    if (!T.books) {
+      loadTex(BASE + 'books.webp?' + VER, true).then(t => {
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; T.books = t;
+        MAT.book.map = t; MAT.book.needsUpdate = true;
+        bakedMats.forEach(m => { if (m.userData.matName === 'book') { m.map = t; m.needsUpdate = true; } });
+        markDirty();
+      }).catch(() => {});
+    }
+    /* 12 张海报限并发 4 渐进加载 */
+    drainPosters();
+  }
   window.__libFoliaWall = folData;
   function pickFolia(nx, ny) {
     ndc.set(nx, ny); ray.setFromCamera(ndc, camera); ray.far = 8;
@@ -1580,31 +1652,59 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
   /* v5n：空中漂浮的白色尘埃粒子去掉（所有档位），对象保留但不加入场景 */
   dust.visible = false;
 
-  /* ---------- 反射探针：静态捕获一次（盒投影） ---------- */
-  function captureProbes() {
+  /* ---------- 反射探针：v7a 分帧异步捕获（首进先只拍主厅探针，其余房间与二次反弹在首帧后分帧补齐，避免 16s+ 主线程假死） ---------- */
+  const probeTex = [null, null, null];
+  function captureOneProbe(i) {
     const size = HIGH ? 256 : 128;
+    const pr = PROBES[i];
     dust.visible = false;
-    const wpVis = wallpaper.mesh.visible; wallpaper.mesh.visible = false;   /* v6m：探针不拍壁纸（静态反射，换图后会对不上） */
-    const svVis = screenVideo.mesh.visible; screenVideo.mesh.visible = false;   /* v6p：也不拍大屏视频（反射里保持原来的黑屏） */
-    const out = [];
-    PROBES.forEach((pr, i) => {
-      const rt = new THREE.WebGLCubeRenderTarget(size, {type: THREE.HalfFloatType});
-      const cc = new THREE.CubeCamera(0.05, 120, rt);
-      cc.position.copy(pr.pos);
-      const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-      cc.update(renderer, scene);
-      renderer.toneMapping = tm;
-      out.push(pmrem.fromCubemap(rt.texture).texture);
-      rt.dispose();
-    });
-    Object.values(MAT).concat(bakedMats).forEach(m => { if (m.isMeshStandardMaterial) { m.envMap = out[0]; m.needsUpdate = true; } });
-    U.envMapB.value = out[1]; U.envMapC.value = out[2];
-    probeEnv = out[0]; linerMat.envMap = out[0]; linerMat.needsUpdate = true;
+    const wpVis = wallpaper.mesh.visible; wallpaper.mesh.visible = false;
+    const svVis = screenVideo.mesh.visible; screenVideo.mesh.visible = false;
+    const rt = new THREE.WebGLCubeRenderTarget(size, {type: THREE.HalfFloatType});
+    const cc = new THREE.CubeCamera(0.05, 120, rt);
+    cc.position.copy(pr.pos);
+    const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
+    cc.update(renderer, scene);
+    renderer.toneMapping = tm;
+    const tex = pmrem.fromCubemap(rt.texture).texture;
+    rt.dispose();
+    const prev = probeTex[i];
+    probeTex[i] = tex;
+    if (i === 0) {
+      Object.values(MAT).concat(bakedMats).forEach(m => { if (m.isMeshStandardMaterial) { m.envMap = tex; m.needsUpdate = true; } });
+      probeEnv = tex; linerMat.envMap = tex; linerMat.needsUpdate = true;
+      if (!probeTex[1]) U.envMapB.value = tex;
+      if (!probeTex[2]) U.envMapC.value = tex;
+    } else if (i === 1) {
+      U.envMapB.value = tex;
+    } else {
+      U.envMapC.value = tex;
+    }
+    if (prev && prev !== roomEnv && prev !== U.envMapB.value && prev !== U.envMapC.value && prev !== probeEnv) prev.dispose();
     wallpaper.mesh.visible = wpVis; screenVideo.mesh.visible = svVis;
     markDirty();
   }
-  captureProbes();
-  captureProbes();   /* 第二次：反射里也带上反射 */
+  function captureProbes() {
+    for (let i = 0; i < PROBES.length; i++) captureOneProbe(i);
+  }
+  /* v7a：首帧先用轻量中性环境贴图立刻渲染（避免进场前同步编译全场景着色器与 36 次探针渲染造成 16s+ 主线程假死），
+     首帧显示后再按空闲分片逐个捕获 3 个房间的真实反射探针 */
+  const probeQueue = LOW ? [0] : (HIGH ? [0, 1, 2, 0, 1, 2] : [0, 1, 2]);
+  let probePending = false;
+  function pumpProbes() {
+    if (probePending || !probeQueue.length || !sceneActive) return;
+    probePending = true;
+    const sched = window.requestIdleCallback
+      ? (fn) => requestIdleCallback(fn, {timeout: 1500})
+      : (fn) => setTimeout(fn, 250);
+    sched(() => {
+      probePending = false;
+      if (!sceneActive || !probeQueue.length) return;
+      captureOneProbe(probeQueue.shift());
+      if (probeQueue.length) setTimeout(pumpProbes, 350);
+    });
+  }
+  setTimeout(pumpProbes, 500);
 
   /* ================= 后期 ================= */
   let w = opts.width, h = opts.height;
@@ -1852,7 +1952,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     await new Promise(r => setTimeout(r, 50));
     const nt = {};
     const ps = [];
-    SETS.forEach(s => ['col', 'nrm', 'arm'].forEach(k => ps.push(loadTex(BASE + s + '_' + k + '_2k.webp?' + VER, k === 'col').then(t => { nt[s + '_' + k] = t; }))));
+    INIT_SETS.forEach(s => ['col', 'nrm', 'arm'].forEach(k => ps.push(loadTex(BASE + s + '_' + k + '_2k.webp?' + VER, k === 'col').then(t => { nt[s + '_' + k] = t; }))));
     ps.push(loadTex(BASE + 'grate_opa_2k.webp?' + VER, false).then(t => { nt.grate_opa = t; }));
     /* 高档首屏已直接用 4K 光照图（v4），这里只换 2K PBR */
     await Promise.all(ps);
@@ -1900,8 +2000,8 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     if (window.__libHeroFreeze) return;   /* 调试：冻结角色位置，用自由视角检查模型 */
     heroS.x = x; heroS.z = z; heroS.footY = footY; heroS.floorY = floorY; heroS.yaw = yaw; heroS.pitch = pitch; heroS.grounded = grounded; heroS.vy = vy; heroS.set = true;
   }
-  if (/[?&]libhero=1/.test(location.search)) {   /* 角色暂时默认关闭 */
-    createHero({loader: gltfLoader, url: new URL('../assets/hero/hero.glb?v5n', import.meta.url).href, scene, tier}).then(h => { hero = h; window.__libHero = h; }).catch(e => console.warn('角色加载失败', e));
+  if (/[?&]libhero=1/.test(location.search)) {   /* 角色暂时默认关闭，按需动态导入 */
+    import('./lib3d-hero.js?v5n').then(m => m.createHero({loader: gltfLoader, url: new URL('../assets/hero/hero.glb?v5n', import.meta.url).href, scene, tier})).then(h => { hero = h; window.__libHero = h; }).catch(e => console.warn('角色加载失败', e));
   }
   /* 反射：只渲染角色（HERO_LAYER），用低分辨率平面反射贴到现有玻璃 / 抛光地面上 */
   const GLASS_PLANES = [   /* 场景里现有的大块玻璃（离线从 scene.glb GLASS 组算出） */
@@ -2003,6 +2103,7 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
   }
   let time = 0;
   function render(dt) {
+    if (!archiveLoaded && (camera.position.x < -10 || WALL_DBG)) ensureArchiveLoaded();
     if (hero && heroS.set) { heroLight(); hero.update(dt, heroS, camera); }
     if (reflDue(dt)) updateReflections();   /* 只读 camera.position / quaternion，不提前 updateMatrixWorld（保持 tickFolia 等的原有时序） */
     time += dt;
@@ -2163,12 +2264,14 @@ vec3 probeRadiance(vec3 viewDir, vec3 n, float rough) {
     return {tier, dpr, meshes: n, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, lights: lights.length, books: meta.books, perfStage, upgraded};
   }
   window.__libUpgrade = upgrade;
-  /* v5r：着色器并行预编译（KHR_parallel_shader_compile），首帧不再把主线程卡死几秒；期间持续报进度，外层不会误判超时 */
-  if (renderer.compileAsync) {
-    const keep = setInterval(() => onProgress(1), 1000);
-    try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 25000))]); } catch (e) { console.warn('预编译失败', e); }
-    clearInterval(keep);
+  function setActive(on) {
+    sceneActive = !!on;
+    if (sceneActive) {
+      if (probeQueue.length) pumpProbes();
+      if (archiveLoaded && folCoverQueue.length) folDrainCovers();
+      if (archiveLoaded && posterQueue.length) drainPosters();
+    }
   }
   gltf = null; crateGltf = null;   /* v6o：模型已拆进场景，放掉 GLTF 解析器缓存（原始 5 MB 二进制等），不再常驻内存 */
-  return {wallScreen, screenVideo, renderer, scene, camera, render, takeDirty, busy, animInView, resize, move, floorAt, probe, stats, setHeroState, spawn: {x: 0, z: 5, yaw: 0}, cells, highlight, pickLectern, nearLectern, pickExhibit, pickFolia, nearFolia};
+  return {wallScreen, screenVideo, renderer, scene, camera, render, setActive, takeDirty, busy, animInView, resize, move, floorAt, probe, stats, setHeroState, spawn: {x: 0, z: 5, yaw: 0}, cells, highlight, pickLectern, nearLectern, pickExhibit, pickFolia, nearFolia};
 }
