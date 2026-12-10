@@ -1,0 +1,18 @@
+{
+  "name": "nibiru-card",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "7a578b7fa9042ffb9910bdb209b06c91",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./src",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "xingjunyue.top", "custom_domain": true },
+    { "pattern": "www.xingjunyue.top", "custom_domain": true }
+  ]
+}
