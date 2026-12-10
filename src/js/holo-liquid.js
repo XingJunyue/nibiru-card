@@ -64,7 +64,7 @@
       var an=gl.getExtension('EXT_texture_filter_anisotropic');if(an){gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);}
       ready=true;if(src.close){src.close();}
       if(!W){cv.width=1;cv.height=1;gl.viewport(0,0,1,1);gl.uniform2f(uR,1,1);gl.uniform1f(uT,0);gl.uniform1f(uRad,0);gl.uniform1f(uDp,1);gl.drawArrays(gl.TRIANGLES,0,3);}   /* 预热：让驱动现在就把着色器编译完 */
-      if(running){draw(performance.now());}
+      if(running){draw(performance.now());}else if(isReduced()&&!document.hidden&&document.body.classList.contains('lib-open')&&(holo.classList.contains('is-on')||holo.classList.contains('is-out'))){draw(t0);}
     }
     /* v7a：推迟到全息窗口真正打开时才拉取底图，避免进 3D 空间时白白下载 910 KB 并在后台跑循环 */
     var loaded=false;
@@ -93,14 +93,22 @@
     }
     function stopLoop(){if(running){running=false;cancelAnimationFrame(raf);raf=0;}}
     /* v5an：流速很慢（每秒挪不到 5%），30 帧和 60 帧肉眼看不出差别，GPU 省一半，全息窗口里的动画 / 输入更跟手 */
+    function isReduced(){return !!(document.documentElement.getAttribute('data-reduce-motion')==='on'||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches));}
     function loop(now){
       if(!running||document.hidden||!document.body.classList.contains('lib-open')){stopLoop();return;}
+      if(isReduced()){draw(t0);stopLoop();return;}
       raf=requestAnimationFrame(loop);if(now-lastD<31){return;}lastD=now;draw(now);
     }
     function check(){
       var visible=!document.hidden&&document.body.classList.contains('lib-open');
       var on=visible&&(holo.classList.contains('is-on')||holo.classList.contains('is-out'));
-      if(on&&!running){ensureLoaded();running=true;if(!window.ResizeObserver){size(panel.offsetWidth,panel.offsetHeight);}lastD=0;raf=requestAnimationFrame(loop);}
+      if(on&&!running){
+        ensureLoaded();
+        if(!window.ResizeObserver){size(panel.offsetWidth,panel.offsetHeight);}
+        lastD=0;
+        if(isReduced()){draw(t0);}
+        else{running=true;raf=requestAnimationFrame(loop);}
+      }
       else if(!on&&running){stopLoop();}
     }
     new MutationObserver(check).observe(holo,{attributes:true,attributeFilter:['class']});

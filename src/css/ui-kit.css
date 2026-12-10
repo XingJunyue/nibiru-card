@@ -71,7 +71,7 @@
   transition:opacity 500ms cubic-bezier(.22,1,.36,1),
              transform 500ms cubic-bezier(.22,1,.36,1);
 }
-.lib-hint.is-hide{opacity:0;transform:translateX(-50%) translateY(-8px);pointer-events:none}
+.lib-hint.is-hide{opacity:0;transform:translateX(-50%) translateY(-8px);pointer-events:none;visibility:hidden}
 /* 提示条的收起钮（液态玻璃小圆钮） */
 .lib-hint__close{
   position:absolute;right:8px;top:50%;transform:translateY(-50%);
@@ -228,7 +228,7 @@ body.contact-dragging .slot-glow{transition:none}
 .holo__head{display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.08em}
 .holo__brand{color:#4fe3ff;font-weight:700}
 .holo__slot{padding:2px 8px;border:1px solid rgba(79,227,255,.45);border-radius:6px}
-.holo__count{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums}
+.holo__count{margin-left:auto;opacity:.88;font-variant-numeric:tabular-nums}
 .holo__close{width:32px;height:32px;border-radius:8px;border:1px solid rgba(79,227,255,.45);background:transparent;color:#dffaff;font-size:20px;cursor:pointer}
 .holo__body{display:flex;align-items:stretch;gap:10px;min-height:0}
 .holo__nav{flex:0 0 40px;border:1px solid rgba(79,227,255,.35);border-radius:10px;background:rgba(79,227,255,.06);color:#4fe3ff;font-size:28px;cursor:pointer}
@@ -243,7 +243,8 @@ body.contact-dragging .slot-glow{transition:none}
 .holo__empty-id{font-size:44px;font-weight:700;color:#4fe3ff;text-shadow:0 0 16px rgba(79,227,255,.6)}
 .holo__title{font-size:22px;font-weight:700;line-height:1.3;text-shadow:0 0 10px rgba(79,227,255,.4)}
 .holo__desc{margin-top:8px;font-size:14px;line-height:1.7;color:rgba(223,250,255,.78)}
-.holo__link{display:inline-block;margin-top:12px;color:#4fe3ff;font-size:14px;text-decoration:none;border-bottom:1px solid rgba(79,227,255,.5)}
+.holo__link{display:inline-flex;align-items:center;min-height:32px;margin-top:12px;padding:4px 0;color:#4fe3ff;font-size:14px;text-decoration:none;border:0;border-bottom:1px solid rgba(79,227,255,.5);background:transparent;cursor:pointer;font-family:inherit}
+.holo__unlock-btn{font-weight:600}
 .holo__map{position:relative;height:64px;border-top:1px solid rgba(79,227,255,.2);margin-top:2px}
 .holo__cell{position:absolute;padding:0;border:1px solid rgba(79,227,255,.28);background:transparent;cursor:pointer;border-radius:1px}
 .holo__cell.is-filled{background:rgba(79,227,255,.22)}
@@ -273,8 +274,9 @@ body.contact-dragging .slot-glow{transition:none}
   box-shadow:0 0 30px rgba(79,227,255,.35)}
 .holo__lock.is-on{display:flex}
 .holo__lock-t{width:100%;font-size:15px;font-weight:600;color:#dffaff}
-.holo__lock-in{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(79,227,255,.5);background:rgba(0,0,0,.35);color:#dffaff;font-size:16px;outline:none}
-.holo__lock-in:focus{border-color:#4fe3ff;box-shadow:0 0 0 2px rgba(79,227,255,.25)}
+.holo__lock-in{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(79,227,255,.5);background:rgba(0,0,0,.35);color:#dffaff;font-size:16px}
+.holo__lock-in::placeholder{color:rgba(255,255,255,.72)}
+.holo__lock-in:focus-visible{outline:2px solid #8ab4a8;outline-offset:2px}
 .holo__lock-ok{height:40px;padding:0 16px;border-radius:8px;border:0;background:#4fe3ff;color:#022;font-weight:700;cursor:pointer}
 .holo__lock-x{position:absolute;right:6px;top:4px;width:28px;height:28px;border:0;background:transparent;color:#9fdfff;font-size:18px;cursor:pointer}
 .holo__lock-msg{width:100%;min-height:18px;font-size:13px;color:#ffb4a8}
@@ -291,9 +293,10 @@ body.contact-dragging .slot-glow{transition:none}
 #lib3d{overflow:hidden}
 
 /* ---------- 设置（齿轮 + 面板） ---------- */
-.lib-gear{position:absolute;top:16px;left:16px;z-index:6;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,18,20,.6);color:rgba(255,255,255,.85);font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
+.lib-gear{position:absolute;top:16px;left:16px;z-index:6;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(18,18,20,.76);color:#ffffff;font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .lib-gear:active{transform:scale(.95)}
-.lib-snd{left:68px;display:inline-flex;align-items:center;justify-content:center;padding:0}   /* v6p：大屏声音开关，齿轮右边，同款样式 */
+.lib-exhibits{left:68px;font-size:18px}
+.lib-snd{left:120px;display:inline-flex;align-items:center;justify-content:center;padding:0}   /* v6p：大屏声音开关，齿轮右边，同款样式 */
 .lib-snd svg{display:block}
 .lib-snd.is-in{animation:lib-snd-in .45s ease-out}   /* v6q：靠近大屏 10 m 内出现（全息展开 + 闪一下，同展品全息窗口的 holo-in），走远淡出（holo-fade） */
 .lib-snd.is-out{animation:holo-fade .28s ease forwards;pointer-events:none}
@@ -303,17 +306,17 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-set.is-on{display:flex}
 .lib-set__panel{width:min(380px,100%);max-height:calc(100% - 24px);overflow:auto;background:rgba(20,22,26,.96);border:1px solid rgba(160,200,255,.18);border-radius:16px;color:#e8eef6;padding:14px 16px 12px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-size:14px}
 .lib-set__hd{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:600;margin-bottom:8px}
-.lib-set__x{background:none;border:0;color:#cfd8e3;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.lib-set__x{background:none;border:0;color:#e8eef6;font-size:24px;line-height:1;cursor:pointer;min-width:32px;min-height:32px;display:grid;place-items:center;padding:0;border-radius:8px}
 .lib-set__row{display:flex;flex-direction:column;gap:6px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .lib-set__row span{display:flex;justify-content:space-between}
 .lib-set__row em{font-style:normal;color:#9fc4ff;font-variant-numeric:tabular-nums}
 .lib-set__row input[type=range]{width:100%;accent-color:#8fb8ff;height:24px}
 .lib-set__row:has(input[type=checkbox]){flex-direction:row;justify-content:space-between;align-items:center}
-.lib-set__row input[type=checkbox]{width:22px;height:22px;accent-color:#8fb8ff}
+.lib-set__row input[type=checkbox]{width:24px;height:24px;accent-color:#8fb8ff}
 .lib-set__ft{display:flex;gap:10px;margin-top:12px}
 .lib-set__ft button{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8eef6;font-size:14px;cursor:pointer}
 .lib-set__ok{background:rgba(143,184,255,.22)!important;border-color:rgba(143,184,255,.45)!important}
-.lib-set__tip{margin:10px 0 0;color:rgba(232,238,246,.5);font-size:12px;line-height:1.5}
+.lib-set__tip{margin:10px 0 0;color:rgba(232,238,246,.78);font-size:12px;line-height:1.5}
 @media (pointer:coarse){.lib-set__tip{display:none}}
 /* v5o 电脑：跳跃键改键 */
 .lib-set__row--key{flex-direction:row;justify-content:space-between;align-items:center}
@@ -390,7 +393,7 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-np.is-x .lib-np__meta,.lib-np.is-x .lib-np__up,.lib-np.is-x .lib-np__ctl,.lib-np.is-x .lib-np__prog,.lib-np.is-x .lib-np__handle{opacity:1;pointer-events:auto;transform:none;transition-delay:.14s}
 .lib-np__meta{position:absolute;left:90px;right:70px;top:24px;display:flex;flex-direction:column;gap:3px;min-width:0;cursor:pointer;transform-origin:left center}
 .lib-np__t{font-size:18px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.35)}
-.lib-np__a{font-size:13px;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-np__a{font-size:13px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-np__b{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;touch-action:manipulation;transition:transform .2s,background .2s}
 .lib-np__b svg{width:24px;height:24px;fill:currentColor}
 .lib-np__b:active{transform:scale(.88);background:rgba(255,255,255,.12)}
@@ -400,7 +403,7 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-np__pp svg{width:32px;height:32px}
 .lib-np__ly{font:600 21px/1 system-ui,"PingFang SC","MiSans",sans-serif;color:rgba(255,255,255,.92)}
 .lib-np__ctl .lib-np__b:first-child svg{width:22px;height:22px}
-.lib-np__prog{position:absolute;left:18px;right:18px;top:142px;display:flex;align-items:center;gap:12px;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.55)}
+.lib-np__prog{position:absolute;left:18px;right:18px;top:142px;display:flex;align-items:center;gap:12px;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.82)}
 .lib-np__track{position:relative;flex:1;height:22px;cursor:pointer;touch-action:none}
 .lib-np__track::before{content:"";position:absolute;left:0;right:0;top:8px;height:6px;border-radius:3px;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
 .lib-np__fill{position:absolute;left:0;top:8px;height:6px;width:0;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.55),#fff);box-shadow:0 0 10px rgba(255,255,255,.65);transition:width 1s linear}
@@ -418,7 +421,7 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-set__exit:active{transform:scale(.98)}
 /* v5aa：资料室后墙显示屏里的 Folia iframe */
 .lib-wall .fholo__frame{opacity:1;transition:none;pointer-events:none}
-.lib-set__diag{margin:8px 0 0;color:rgba(232,238,246,.55);font-size:11px;line-height:1.45;word-break:break-all}
+.lib-set__diag{margin:8px 0 0;color:rgba(232,238,246,.76);font-size:11px;line-height:1.45;word-break:break-all}
 
 /* v5al：展品全息窗口 → 无边框液态玻璃（底图流动由 js/holo-liquid.js 的 WebGL 画在 .holo__liquid 上），配色改成黑白 */
 .holo{background:radial-gradient(ellipse at 50% 80%,rgba(255,255,255,.06),rgba(0,0,0,.55) 70%)}
@@ -439,11 +442,11 @@ body.contact-dragging .slot-glow{transition:none}
 .holo__media{border:0;border-radius:18px;background:rgba(0,0,0,.28)}
 .holo__media img{filter:saturate(.95) drop-shadow(0 8px 24px rgba(0,0,0,.45))}
 .holo__media.is-filled img{filter:drop-shadow(0 10px 28px rgba(0,0,0,.5))}
-.holo__empty{color:rgba(255,255,255,.62);background:none}
+.holo__empty{color:rgba(255,255,255,.82);background:none}
 .holo__empty-id{color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.6)}
 .holo__title{text-shadow:0 2px 12px rgba(0,0,0,.7)}
-.holo__desc{color:rgba(243,244,246,.82);text-shadow:0 1px 8px rgba(0,0,0,.65)}
-.holo__link{color:#fff;border-bottom-color:rgba(255,255,255,.55)}
+.holo__desc{color:rgba(243,244,246,.9);text-shadow:0 1px 8px rgba(0,0,0,.65)}
+.holo__link{color:#fff;border-bottom-color:rgba(255,255,255,.65)}
 .holo__map{border-top:0}
 .holo__cell{border-color:rgba(255,255,255,.26);border-radius:2px}
 .holo__cell.is-filled{background:rgba(255,255,255,.22)}
@@ -453,7 +456,7 @@ body.contact-dragging .slot-glow{transition:none}
 .holo__lock-in{border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:12px}
 .holo__lock-in:focus{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .holo__lock-ok{background:#fff;color:#111;border-radius:12px}
-.holo__lock-x{color:rgba(255,255,255,.7)}
+.holo__lock-x{color:rgba(255,255,255,.88)}
 .holo__lock-msg a{color:#fff}
 /* v5am：底部格位图放进一条深色烟熏玻璃托盘，格子去掉描边、改成实心小块（空格淡、有展品亮、当前纯白发光），不再和大理石纹理混在一起 */
 .holo__map{margin-top:4px;padding:8px;box-sizing:content-box;border-radius:16px;
@@ -513,14 +516,14 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-set__grp[open]>.lib-set__sum{border-bottom:1px solid rgba(255,255,255,.06)}
 .lib-set__gb{padding:0 12px}
 .lib-set__gb .lib-set__row:last-child{border-bottom:0}
-.lib-set__row.is-off{opacity:.38}
+.lib-set__row.is-off{opacity:.6}
 .lib-set__row--sfx{gap:4px;flex-direction:column!important;align-items:stretch!important}   /* v6q：音效 = 名称 + 当前音量 + 开关一行，下面是音量滑块 */
 .lib-set__sfxhd{display:flex;align-items:center;gap:10px;cursor:pointer}
 .lib-set__row .lib-set__sfxhd span{flex:1}
 .lib-set__sfxhd em{min-width:40px;text-align:right}
-.lib-set__row--sfx.is-mute input[type=range]{opacity:.38}
-.lib-set__row--sfx.is-mute em{color:rgba(232,238,246,.45)}
-.lib-set__gyrod{margin:0;padding:8px 0 10px;font-size:12px;color:rgba(232,238,246,.6);line-height:1.45}
+.lib-set__row--sfx.is-mute input[type=range]{opacity:.55}
+.lib-set__row--sfx.is-mute em{color:rgba(232,238,246,.74)}
+.lib-set__gyrod{margin:0;padding:8px 0 10px;font-size:12px;color:rgba(232,238,246,.78);line-height:1.45}
 
 /* v6f：灵动岛 · 音量折叠 + 下拉展开 Folia（沿用液态玻璃） */
 .lib-np.is-x.is-vol{height:232px}
@@ -539,7 +542,7 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-np__vk{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;left:100%;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 -1px 0 rgba(0,0,0,.08);transition:left .12s,transform .2s}
 .lib-np.is-vdrag .lib-np__vf,.lib-np.is-vdrag .lib-np__vk{transition:none}
 .lib-np.is-vdrag .lib-np__vk{transform:scale(1.15)}
-.lib-np__vn{width:28px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.55)}
+.lib-np__vn{width:28px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.82)}
 /* 把手：命中区放大到 120×28，画出来的条在中间 */
 .lib-np__handle{left:50%;bottom:0;width:120px;height:28px;margin-left:-60px;border-radius:0;background:none;cursor:grab;touch-action:none}
 .lib-np__handle::before{content:"";position:absolute;left:50%;bottom:9px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:rgba(255,255,255,.3);transition:width .3s var(--isl),margin-left .3s var(--isl),background .2s}
@@ -554,3 +557,28 @@ body.contact-dragging .slot-glow{transition:none}
 .lib-np-ghost{position:fixed;z-index:96;border-radius:34px;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity;
   background:linear-gradient(180deg,rgba(120,126,136,.55),rgba(60,64,72,.5));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 34px rgba(0,0,0,.42)}
+
+/* ---------- 无障碍焦点可见（WCAG 2.4.7）与减少动效（WCAG 2.2.2） ---------- */
+.lib-gear:focus-visible,.lib-snd:focus-visible,.lib-exhibits:focus-visible,
+.lib-set__x:focus-visible,.lib-set__sum:focus-visible,.lib-set__row input:focus-visible,
+.lib-set__key:focus-visible,.lib-set__ft button:focus-visible,.lib-set__exit:focus-visible,
+.holo-prompt:focus-visible,.holo__close:focus-visible,.holo__nav:focus-visible,
+.holo__link:focus-visible,.holo__unlock-btn:focus-visible,.holo__lock-ok:focus-visible,
+.holo__lock-x:focus-visible,.fholo__btn:focus-visible,.lib-np__b:focus-visible,
+.lib-hint__close:focus-visible,.lib-hint-toggle:focus-visible{
+  outline:2px solid #8ab4a8;
+  outline-offset:2px;
+}
+@media (prefers-reduced-motion: reduce){
+  .lib-loading::after,.holo-prompt,.holo__panel,.holo__panel::before,.holo__stage.is-flip,
+  .lib-set__key.is-wait,.fholo__load i,.lib-snd.is-in,.lib-snd.is-out{animation:none!important}
+  .lib-exit,.lib-hint,.holo__media img,.holo__cell{transition-duration:.01ms!important}
+}
+html[data-reduce-motion="on"] .lib-loading::after,
+html[data-reduce-motion="on"] .holo-prompt,
+html[data-reduce-motion="on"] .holo__panel,
+html[data-reduce-motion="on"] .holo__panel::before,
+html[data-reduce-motion="on"] .holo__stage.is-flip,
+html[data-reduce-motion="on"] .lib-set__key.is-wait,
+html[data-reduce-motion="on"] .fholo__load i,
+html[data-reduce-motion="on"] .lib-np__eq i{animation:none!important}

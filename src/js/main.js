@@ -1,12 +1,23 @@
 
 (function(){
-  var reduce=false;   /* v5q：电脑与手机一致，不跟随系统「减少动画」 */
+  var statusEl=document.getElementById('a11y-status');
+  var statusTimer=0;
+  window.__announce=function(msg){
+    if(!statusEl||!msg){return;}
+    clearTimeout(statusTimer);
+    statusEl.textContent='';
+    statusTimer=window.setTimeout(function(){statusEl.textContent=msg;},20);
+  };
   var copy=function(btn){
     var text=btn.getAttribute('data-copy')||'';
-    var done=function(){btn.classList.remove('is-fail');btn.classList.add('is-copied');btn.textContent='已复制';
-      window.setTimeout(function(){btn.classList.remove('is-copied');btn.textContent='复制';},2400);};
-    var fail=function(){btn.classList.remove('is-copied');btn.classList.add('is-fail');btn.textContent='复制失败';
-      window.setTimeout(function(){btn.classList.remove('is-fail');btn.textContent='复制';},2400);};
+    var origLabel=btn.getAttribute('data-orig-label')||btn.getAttribute('aria-label')||'复制';
+    btn.setAttribute('data-orig-label',origLabel);
+    var done=function(){btn.classList.remove('is-fail');btn.classList.add('is-copied');btn.textContent='已复制';btn.setAttribute('aria-label','已复制');
+      window.__announce('已复制邮箱地址');
+      window.setTimeout(function(){btn.classList.remove('is-copied');btn.textContent='复制';btn.setAttribute('aria-label',origLabel);},2400);};
+    var fail=function(){btn.classList.remove('is-copied');btn.classList.add('is-fail');btn.textContent='复制失败';btn.setAttribute('aria-label','复制失败');
+      window.__announce('复制失败，请手动复制');
+      window.setTimeout(function(){btn.classList.remove('is-fail');btn.textContent='复制';btn.setAttribute('aria-label',origLabel);},2400);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}
     else fallback();
     function fallback(){
@@ -45,7 +56,8 @@
 (function(){
   var outer=document.getElementById('stage');
   if(!outer){return;}
-  var reduce=false;   /* v5q：电脑与手机一致，不跟随系统「减少动画」 */
+  var rmq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduce=!!(rmq&&rmq.matches);
   var panels=outer.querySelectorAll('.stage-panel');
   var numEl=document.getElementById('stage-num');
   function setPanels(active){
@@ -97,21 +109,23 @@
   function render(){
     if(!btn){return;}
     var shown=current();
-    btn.textContent='主题 · '+names[shown];
-    btn.setAttribute('aria-label','主题模式，当前'+names[shown]+'，点击切换');
+    var label='主题 · '+names[shown];
+    btn.textContent=label;
+    btn.setAttribute('aria-label',label+'，点击切换主题模式');
   }
-  function apply(t){
+  function apply(t,announce){
     if(t==='system'){root.removeAttribute('data-theme');}
     else{root.setAttribute('data-theme',t);}
     save(t);render();
+    if(announce&&window.__announce){window.__announce('主题已切换为：'+names[current()]);}
   }
   var saved=stored();
   if(saved!=='light'&&saved!=='dark'&&saved!=='system'){saved='system';}
-  apply(saved);
+  apply(saved,false);
   if(btn){
     btn.addEventListener('click',function(){
       var i=order.indexOf(current());
-      apply(order[(i+1)%order.length]);
+      apply(order[(i+1)%order.length],true);
     });
   }
   var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
@@ -121,7 +135,7 @@
 /* 指针跟随：非减动效才启。桌面鼠标常开；触屏仅手指按住时生效，抬起复位。rAF 节流 */
 (function(){
   var root=document.documentElement;
-  function reduced(){return false;}
+  function reduced(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}
   if(reduced()){return;}
   root.setAttribute('data-follow','on');
   var raf=0,hx=50,hy=50,touching=false;

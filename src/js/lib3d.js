@@ -12,9 +12,34 @@
   var EYE=1.6,WALK=3.5,RUN=6.5,GRAV=22,JUMPV=Math.sqrt(2*22*1.05);
   var footY=0,vy=0,grounded=true,jumpQ=0;
   /* 设置（像游戏里的「设置 → 操控」）：存在 localStorage */
-  var SDEF={sensX:1,sensY:1,invertY:false,smooth:0,fov:70,dead:0.12,joyScale:1,btnScale:1,jumpKey:'KeyK',sndKey:'KeyM',gyro:false,gyroX:1,gyroY:1,gyroInvY:false,sfxWalk:true,sfxWalkV:0.6,sfxRun:true,sfxRunV:0.6,sfxJump:true,sfxJumpV:0.6};
+  var RMQ=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  var SDEF={sensX:1,sensY:1,invertY:false,smooth:0,fov:70,dead:0.12,joyScale:1,btnScale:1,jumpKey:'KeyK',sndKey:'KeyM',gyro:false,gyroX:1,gyroY:1,gyroInvY:false,sfxWalk:true,sfxWalkV:0.6,sfxRun:true,sfxRunV:0.6,sfxJump:true,sfxJumpV:0.6,reduceMotion:!!(RMQ&&RMQ.matches)};
   var S=(function(){var o={};for(var k in SDEF){o[k]=SDEF[k];}try{var j=JSON.parse(localStorage.getItem('nibiru-settings')||'{}');for(var k2 in j){if(k2 in SDEF){o[k2]=j[k2];}}}catch(e){}return o;})();
   function saveS(){try{localStorage.setItem('nibiru-settings',JSON.stringify(S));}catch(e){}}
+  function isReducedMotion(){return !!(S.reduceMotion||(RMQ&&RMQ.matches));}
+  function announce(msg){if(window.__announce&&msg){window.__announce(msg);}}
+  function getFocusables(root){
+    if(!root){return [];}
+    return Array.prototype.filter.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'),function(el){
+      var r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';
+    });
+  }
+  function trapTab(e,root){
+    if(e.key!=='Tab'||!root){return;}
+    var fs=getFocusables(root);
+    if(!fs.length){e.preventDefault();return;}
+    var first=fs[0],last=fs[fs.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    else if(!root.contains(document.activeElement)){e.preventDefault();first.focus();}
+  }
+  function setBgInert(on){
+    ['.wrap','aside[aria-label="联系方式"]'].forEach(function(sel){
+      var n=document.querySelector(sel);if(!n){return;}
+      if(on){n.setAttribute('inert','');n.setAttribute('aria-hidden','true');}
+      else{n.removeAttribute('inert');n.removeAttribute('aria-hidden');}
+    });
+  }
   var lookDX=0,lookDY=0,setOpen=false;
   function applyLook(dt){   /* 视角平滑：拖动量按帧逐步吃掉；平滑 0 = 立即 */
     if(!lookDX&&!lookDY){return;}
@@ -174,7 +199,7 @@
     if(running||!lib){return;}
     running=true;last=0;frAcc=0;frSince=0;forceFrame=true;hidPaused=false;
     if(lib.setActive){lib.setActive(true);}
-    joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=sndEl.style.display='';sndNearOn=null;sndEl.classList.add('is-far');applyS();
+    joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=exhEl.style.display=sndEl.style.display='';sndNearOn=null;sndEl.classList.add('is-far');applyS();
     raf=requestAnimationFrame(loop);
     gyroRearm();   /* v6p：场景就绪后重挂陀螺仪监听（重启传感器） */
     sndActive();sfxLoad();sfxWake();sndNear(true);
@@ -246,8 +271,9 @@
   }
   function startIntroVideo(v){
     clearTimeout(introVidT);
+    if(isReducedMotion()){return;}
     introVidT=setTimeout(function(){
-      if(!v||v!==introVid||!document.body.classList.contains('lib-open')||lib){return;}
+      if(isReducedMotion()||!v||v!==introVid||!document.body.classList.contains('lib-open')||lib){return;}
       if(!v.getAttribute('src')){v.src=VIDEO_SRC;}
       try{v.currentTime=0;}catch(e2){}
       var pp=v.play();if(pp&&pp.catch){pp.catch(function(){});}
@@ -311,11 +337,13 @@
   var savedScroll=0;
   function exitLib(fromPop){
     clearInterval(loadTimeout);loadTimeout=0;stopIntroVideo();
-    unlockMouse();closeHolo(true);closeFolia();folSend('pause');if(np.el){np.el.classList.remove('is-on');}
+    unlockMouse();closeSet(true);closeHolo(true);closeFolia(true);folSend('pause');if(np.el){np.el.classList.remove('is-on');}
     if(lib&&lib.wallScreen){lib.wallScreen.setActive(false);}
-    document.body.classList.remove('lib-open');document.documentElement.classList.remove('lib-on');stop();window.scrollTo(0,savedScroll);
+    document.body.classList.remove('lib-open');document.documentElement.classList.remove('lib-on');setBgInert(false);stop();window.scrollTo(0,savedScroll);
     gyroDetach();sndActive();   /* v6p：离开空间：摘掉陀螺仪监听、暂停大屏视频 */
     if(fromPop!==true&&history.state&&history.state.nibiruLib){popIgnore=Date.now();try{history.back();}catch(e){popIgnore=0;}}
+    announce('已退出 3D 我的空间');
+    openBtn.focus();
   }
   var stuckEl=null;
   function showStuck(l,msg){   /* 自动重进次数用完：给「重试」（重新加载并直接进入）和「返回主页」 */
@@ -337,6 +365,8 @@
     savedScroll=window.scrollY;
     document.documentElement.classList.add('lib-on');
     document.body.classList.add('lib-open');
+    setBgInert(true);
+    announce('正在进入 3D 我的空间');
     pushLib();
     if(lib){ /* 已建好：直接继续 */
       if(window.__libLost){retryEnter('显卡上下文丢失',true);return;}
@@ -421,10 +451,24 @@
   document.addEventListener('keydown',function(e){
     if(!document.body.classList.contains('lib-open')){return;}
     var k=e.key.toLowerCase();
-    if(setOpen){if(e.key==='Escape'){closeSet();}return;}
-    if(fol.open){if(e.key==='Escape'){closeFolia();}return;}
+    if(setOpen){
+      if(e.key==='Escape'&&!binding){e.preventDefault();closeSet();}
+      else if(e.key==='Tab'){trapTab(e,setEl&&setEl.querySelector('.lib-set__panel'));}
+      return;
+    }
+    if(fol.open){
+      if(e.key==='Escape'){e.preventDefault();closeFolia();}
+      else if(e.key==='Tab'){trapTab(e,fol.el);}
+      return;
+    }
     if(holo.open){
-      if(e.key==='Escape'){closeHolo();}
+      if(lockFor){
+        if(e.key==='Escape'){e.preventDefault();hideLock();}
+        else if(e.key==='Tab'){trapTab(e,holo.el&&holo.el.querySelector('.holo__lock'));}
+        return;
+      }
+      if(e.key==='Escape'){e.preventDefault();closeHolo();}
+      else if(e.key==='Tab'){trapTab(e,holo.el&&holo.el.querySelector('.holo__panel'));}
       else if(k==='arrowleft'||k==='a'){holoGo(-1);}
       else if(k==='arrowright'||k==='d'){holoGo(1);}
       return;
@@ -527,21 +571,21 @@
   function exData(){return window.NIBIRU_EXHIBITS||{};}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function buildHolo(){
-    var el=document.createElement('div');el.className='holo';el.setAttribute('role','dialog');el.setAttribute('aria-label','展品全息投影');
+    var el=document.createElement('div');el.className='holo';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','展品全息投影');
     el.innerHTML='<div class="holo__beam"></div>'+
       '<div class="holo__panel">'+
         '<div class="holo__head"><span class="holo__brand">NIBIRU · 我的空间</span><span class="holo__slot"></span><span class="holo__count"></span><button type="button" class="holo__close" aria-label="关闭">×</button></div>'+
         '<div class="holo__body">'+
           '<button type="button" class="holo__nav holo__nav--prev" aria-label="上一件">‹</button>'+
-          '<div class="holo__stage"><div class="holo__media"></div><div class="holo__info"><div class="holo__title"></div><div class="holo__note"></div><div class="holo__desc"></div><a class="holo__link" target="_blank" rel="noopener">打开作品 ↗</a></div></div>'+
-        '<form class="holo__lock" autocomplete="off"><div class="holo__lock-t">🔒 输入密钥后直达</div><input class="holo__lock-in" type="password" placeholder="密钥" aria-label="密钥"><button type="submit" class="holo__lock-ok">解锁</button><button type="button" class="holo__lock-x" aria-label="取消">×</button><div class="holo__lock-msg"></div></form>'+
+          '<div class="holo__stage"><div class="holo__media"></div><div class="holo__info"><div class="holo__title"></div><div class="holo__note"></div><div class="holo__desc"></div><a class="holo__link" target="_blank" rel="noopener">打开作品 ↗</a><button type="button" class="holo__link holo__unlock-btn" style="display:none">🔒 输入密钥打开</button></div></div>'+
+        '<form class="holo__lock" aria-label="输入密钥解锁展品" autocomplete="off"><div class="holo__lock-t">🔒 输入密钥后直达</div><input class="holo__lock-in" type="password" placeholder="密钥" aria-label="密钥"><button type="submit" class="holo__lock-ok">解锁</button><button type="button" class="holo__lock-x" aria-label="取消">×</button><div class="holo__lock-msg" role="status" aria-live="polite"></div></form>'+
           '<button type="button" class="holo__nav holo__nav--next" aria-label="下一件">›</button>'+
         '</div>'+
-        '<div class="holo__map" aria-label="书架格位图"><div class="holo__mapin"></div></div>'+
+        '<div class="holo__map" aria-hidden="true"><div class="holo__mapin"></div></div>'+
       '</div>';
     if(window.NIBIRU_holoLiquid){try{window.NIBIRU_holoLiquid(el.querySelector('.holo__panel'),el);}catch(e){}}
     ['pointerdown','touchstart','mousedown','pointermove','pointerup'].forEach(function(ev){el.addEventListener(ev,function(e){e.stopPropagation();});});
-    el.querySelector('.holo__close').addEventListener('click',closeHolo);
+    el.querySelector('.holo__close').addEventListener('click',function(){closeHolo();});
     el.querySelector('.holo__nav--prev').addEventListener('click',function(){holoGo(-1);});
     el.querySelector('.holo__nav--next').addEventListener('click',function(){holoGo(1);});
     el.addEventListener('click',function(e){if(e.target===el){closeHolo();}});
@@ -550,7 +594,7 @@
     var stage=el.querySelector('.holo__stage');
     stage.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;});
     stage.addEventListener('pointerup',function(e){if(sx===null){return;}var dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){holoGo(dx<0?1:-1);}});
-    /* 格位图：按书架真实布局缩小，点哪格跳哪页 */
+    /* 格位图：按书架真实布局缩小，点哪格跳哪页（键盘通过上一件/下一件和左右方向键浏览） */
     var map=el.querySelector('.holo__mapin'),cells=exhibitsOrder();
     var cols={},nCol=0;cells.forEach(function(c){if(!cols[c.col]){cols[c.col]={w:c.w,list:[]};nCol++;}cols[c.col].list.push(c);});
     var totalW=0;Object.keys(cols).forEach(function(k){totalW+=cols[k].w+0.06;});
@@ -558,10 +602,10 @@
     Object.keys(cols).sort(function(a,b){return a-b;}).forEach(function(k){
       var col=cols[k];
       col.list.forEach(function(c){
-        var b=document.createElement('button');b.type='button';b.className='holo__cell';
+        var b=document.createElement('span');b.className='holo__cell';
         b.style.left=(x/totalW*100)+'%';b.style.width=(col.w/totalW*100)+'%';
         b.style.bottom=((c.c[1]-c.h/2-1.78)/5.38*100)+'%';b.style.height=(c.h/5.38*100)+'%';
-        b.title=c.id;b.setAttribute('aria-label','格位 '+c.id);
+        b.title=c.id;
         b.dataset.id=c.id;
         b.addEventListener('click',function(){holoShow(cells.indexOf(c));});
         map.appendChild(b);
@@ -587,10 +631,12 @@
     el.querySelector('.holo__desc').textContent=(e&&e.desc)||'这里将放入作品，内容与书架上的 '+c.id+' 格一一对应。';
     var nt=el.querySelector('.holo__note');nt.textContent=(e&&e.note)||'';nt.style.display=(e&&e.note)?'':'none';
     var a=el.querySelector('.holo__link');
-    if(e&&e.link){a.href=e.link;a.textContent='打开作品 ↗';a.style.display='';a.onclick=null;}
-    else if(e&&e.lock){a.removeAttribute('href');a.textContent='🔒 输入密钥打开';a.style.display='';a.onclick=function(ev){ev.preventDefault();openExhibit(c.id);};}
-    else{a.removeAttribute('href');a.style.display='none';}
-    hideLock();
+    var ub=el.querySelector('.holo__unlock-btn');
+    if(e&&e.link){a.href=e.link;a.textContent='打开作品 ↗';a.style.display='';a.onclick=null;if(ub){ub.style.display='none';ub.onclick=null;}}
+    else if(e&&e.lock){a.removeAttribute('href');a.style.display='none';a.onclick=null;if(ub){ub.textContent='🔒 输入密钥打开';ub.style.display='';ub.onclick=function(ev){ev.preventDefault();openExhibit(c.id);};}}
+    else{a.removeAttribute('href');a.style.display='none';a.onclick=null;if(ub){ub.style.display='none';ub.onclick=null;}}
+    hideLock(true);
+    announce('当前展品：'+((e&&e.title)||('展位 '+c.id)));
     Array.prototype.forEach.call(el.querySelectorAll('.holo__cell'),function(b){
       b.classList.toggle('is-on',b.dataset.id===c.id);
       b.classList.toggle('is-filled',!!exData()[b.dataset.id]);
@@ -601,7 +647,7 @@
   }
   function holoGo(d){holoShow(holo.i+d);}
   /* 密码锁：链接用密钥（PBKDF2 → AES-GCM）加密存放，页面源码里没有明文地址 */
-  var lockFor=null;
+  var lockFor=null,lockTrigger=null,holoTrigger=null;
   function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++){u[i]=b.charCodeAt(i);}return u;}
   function decryptLink(lk,pass){
     var C=window.crypto&&window.crypto.subtle;if(!C){return Promise.reject(new Error('nocrypto'));}
@@ -615,11 +661,21 @@
     else{hideLock();}
   }
   function showLock(id){
+    lockTrigger=document.activeElement;
     lockFor=id;var f=holo.el.querySelector('.holo__lock');f.classList.add('is-on');holo.el.classList.add('is-locking');
     f.querySelector('.holo__lock-msg').textContent='';var inp=f.querySelector('.holo__lock-in');inp.value='';
     setTimeout(function(){inp.focus();},50);
   }
-  function hideLock(){if(holo.el){holo.el.querySelector('.holo__lock').classList.remove('is-on');holo.el.classList.remove('is-locking');}lockFor=null;}
+  function hideLock(silent){
+    var wasOn=!!lockFor;
+    if(holo.el){holo.el.querySelector('.holo__lock').classList.remove('is-on');holo.el.classList.remove('is-locking');}
+    lockFor=null;
+    if(wasOn&&!silent&&holo.open){
+      var ret=(lockTrigger&&holo.el&&holo.el.contains(lockTrigger))?lockTrigger:(holo.el.querySelector('.holo__unlock-btn')||holo.el.querySelector('.holo__close'));
+      if(ret&&ret.focus){ret.focus();}
+    }
+    lockTrigger=null;
+  }
   function openExhibit(id){
     var e=exData()[id];if(!e){return;}
     if(e.link&&!e.lock){window.open(e.link,'_blank','noopener');return;}
@@ -632,8 +688,12 @@
   }
   function wireLock(el){
     var f=el.querySelector('.holo__lock');
-    f.querySelector('.holo__lock-x').addEventListener('click',hideLock);
-    f.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'){hideLock();}});
+    f.querySelector('.holo__lock-x').addEventListener('click',function(){hideLock();});
+    f.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideLock();return;}
+      if(e.key==='Tab'){e.stopPropagation();trapTab(e,f);return;}
+      e.stopPropagation();
+    });
     f.addEventListener('submit',function(ev){
       ev.preventDefault();var id=lockFor,e=exData()[id];if(!e||!e.lock){return;}
       var msg=f.querySelector('.holo__lock-msg'),pass=f.querySelector('.holo__lock-in').value;
@@ -650,8 +710,9 @@
     if(!lib||holo.open||fol.open){return;}
     clearTimeout(holoOutT);holoOutT=0;
     if(!holo.el){holo.el=buildHolo();}
+    holoTrigger=document.activeElement;
     holo.open=true;keys={};joy=null;drag=null;unlockMouse();
-    joyEl.style.display='none';jumpEl.style.display='none';gearEl.style.display=sndEl.style.display='none';prompt.style.display='none';promptOn=false;
+    joyEl.style.display='none';jumpEl.style.display='none';gearEl.style.display=exhEl.style.display=sndEl.style.display='none';prompt.style.display='none';promptOn=false;
     holo.el.classList.remove('is-out');holo.el.classList.add('is-on');syncNP();
     if(holo.i<0){   /* 第一次打开：停在第一件已放入的作品上 */
       var cs=exhibitsOrder(),d=exData(),first=0;
@@ -659,18 +720,24 @@
       holo.i=first;
     }
     holoShow(holo.i);
+    var cl=holo.el.querySelector('.holo__close');if(cl){setTimeout(function(){if(holo.open&&!lockFor){cl.focus();}},30);}
   }
   function closeHolo(immediate){
     clearTimeout(holoOutT);holoOutT=0;
     if(!holo.open){if(immediate&&holo.el){holo.el.classList.remove('is-out');}return;}
+    hideLock(true);
     holo.open=false;
     holo.el.classList.remove('is-on');
     if(immediate){holo.el.classList.remove('is-out');}
     else{holo.el.classList.add('is-out');holoOutT=setTimeout(function(){holoOutT=0;if(holo.el&&!holo.open){holo.el.classList.remove('is-out');}},460);}
-    joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=sndEl.style.display='';
+    joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=exhEl.style.display=sndEl.style.display='';
     if(lib&&lib.highlight){lib.highlight(null);}
     syncNP();
-    if(!immediate){host.focus();}
+    if(!immediate){
+      if(holoTrigger&&holoTrigger!==document.body&&host.contains(holoTrigger)&&getComputedStyle(holoTrigger).display!=='none'){holoTrigger.focus();}
+      else{host.focus();}
+    }
+    holoTrigger=null;
   }
 
   /* ================= v5t Folia 墙 → 全息 Folia 播放器 =================
@@ -688,7 +755,7 @@
   var FOLIA_URL=FOLIA_FULL?FOLIA_BASE+'/?embed=1&pid=5160800528':FOLIA_BASE+'/embed.html?pid=5160800528&bg=transparent';
   var fol={open:false,el:null,frame:null};
   function buildFolia(){
-    var el=document.createElement('div');el.className='fholo';el.setAttribute('role','dialog');el.setAttribute('aria-label','Folia 播放器全息投影');
+    var el=document.createElement('div');el.className='fholo';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Folia 播放器全息投影');
     el.innerHTML='<div class="fholo__beam"></div>'+
       '<div class="fholo__panel">'+
         '<div class="fholo__screen"><div class="fholo__load"><i></i>正在连接 Folia…</div></div>'+
@@ -717,23 +784,24 @@
       fol.el.querySelector('.fholo__screen').appendChild(f);fol.frame=f;
     }
     fol.open=true;keys={};joy=null;drag=null;unlockMouse();clearTimeout(wallT);fol.hold=false;
-    joyEl.style.display='none';jumpEl.style.display='none';gearEl.style.display=sndEl.style.display='none';prompt.style.display='none';promptOn=false;
+    joyEl.style.display='none';jumpEl.style.display='none';gearEl.style.display=exhEl.style.display=sndEl.style.display='none';prompt.style.display='none';promptOn=false;
     fol.el.classList.remove('is-out');fol.el.classList.add('is-on');
     syncNP();
     holo.dirty=true;
+    var fcl=fol.el.querySelector('.fholo__close');if(fcl){setTimeout(function(){if(fol.open){fcl.focus();}},30);}
   }
   /* v5u：关闭全息屏只收起面板，iframe 保活、音乐继续放（不再「关闭即暂停」）；
      Folia 发来的播放状态显示在左上角「正在播放」小标（封面 + 歌名），点小标重新打开面板，右侧按钮暂停 / 继续。
      宿主协议：发 {type:'folia-embed',cmd:'pause'|'play'|'toggle'|'ping'}，收 {type:'folia-embed',evt:'state',playing,title,artist,cover}。
      离开展台（exitLib）时才暂停。 */
-  function closeFolia(){
+  function closeFolia(silent){
     if(!fol.open){return;}
     fol.open=false;
     fol.el.classList.remove('is-on');fol.el.classList.add('is-out');
     clearTimeout(wallT);fol.hold=true;wallT=setTimeout(function(){fol.hold=false;syncNP();},460);   /* 面板收起动画放完再挪到墙上 */
-    joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=sndEl.style.display='';
+    joyEl.style.display=COARSE?'':'none';jumpEl.style.display=COARSE?'':'none';gearEl.style.display=exhEl.style.display=sndEl.style.display='';
     syncNP();
-    host.focus();
+    if(!silent){host.focus();}
   }
   function folSend(cmd,extra){try{if(fol.frame&&fol.frame.contentWindow){var m={type:'folia-embed',cmd:cmd};if(extra){for(var k in extra){m[k]=extra[k];}}fol.frame.contentWindow.postMessage(m,FOLIA_BASE);}}catch(e){}}
   var np={el:null,st:null};
@@ -1067,6 +1135,8 @@
   function applyS(){
     joyEl.style.transformOrigin='left bottom';joyEl.style.transform='scale('+S.joyScale+')';
     jumpEl.style.transformOrigin='right bottom';jumpEl.style.transform='scale('+S.btnScale+')';
+    document.documentElement.setAttribute('data-reduce-motion',isReducedMotion()?'on':'off');
+    if(lib&&lib.screenVideo){lib.screenVideo.setActive(running&&!document.hidden&&document.body.classList.contains('lib-open')&&!isReducedMotion());}
     if(lib&&lib.camera){lib.camera.fov=S.fov;lib.camera.updateProjectionMatrix();holo.dirty=true;}
   }
   /* v6p：大屏视频声音开关（齿轮右边；电脑锁鼠标时按 M，可在设置里改键）。默认静音，状态存 localStorage */
@@ -1076,7 +1146,7 @@
   var sndEl=document.createElement('button');sndEl.type='button';sndEl.className='lib-gear lib-snd';
   function sndPaint(on){sndEl.innerHTML=on?SND_ON:SND_OFF;sndEl.setAttribute('aria-pressed',on?'true':'false');sndEl.setAttribute('aria-label',on?'关闭大屏声音':'打开大屏声音');sndEl.title=(on?'关闭声音':'打开声音')+(COARSE?'':'（'+keyName(S.sndKey)+'）');sndEl.classList.toggle('is-on',!!on);}
   function sndHook(){if(lib&&lib.screenVideo&&!lib.screenVideo._hooked){lib.screenVideo._hooked=true;lib.screenVideo.onState(sndPaint);lib.screenVideo.setSound(sndWant);}}
-  function sndActive(){if(!lib||!lib.screenVideo){return;}sndHook();lib.screenVideo.setActive(running&&!document.hidden&&document.body.classList.contains('lib-open'));}
+  function sndActive(){if(!lib||!lib.screenVideo){return;}sndHook();lib.screenVideo.setActive(running&&!document.hidden&&document.body.classList.contains('lib-open')&&!isReducedMotion());}
   function sndToggle(){   /* 在用户手势（点击 / 按键）里调用：开 = unmute + play */
     sndWant=!sndWant;try{localStorage.setItem('nibiru-screen-sound',sndWant?'1':'0');}catch(e){}
     sndPaint(sndWant);sndHook();if(lib&&lib.screenVideo){lib.screenVideo.setSound(sndWant);}
@@ -1192,8 +1262,12 @@
     else if(k==='sfxJump'&&S.sfxJump){sfxPlay('land',S.sfxJumpV,1,'preview',true);}
   }
   window.__libSfx={log:SFX.log,state:function(){return {ctx:SFX.ctx?SFX.ctx.state:null,loaded:!!SFX.buf,dur:SFX.buf?SFX.buf.duration:0,url:SFX.url,err:SFX.err||'',live:SFX.live.length};}};
-  var gearEl=document.createElement('button');gearEl.type='button';gearEl.className='lib-gear';gearEl.setAttribute('aria-label','设置');gearEl.textContent='⚙';
+  var gearEl=document.createElement('button');gearEl.type='button';gearEl.className='lib-gear';gearEl.setAttribute('aria-label','设置');gearEl.setAttribute('aria-expanded','false');gearEl.setAttribute('aria-controls','lib-set-dialog');gearEl.textContent='⚙';
   host.appendChild(gearEl);gearEl.style.display='none';
+  var exhEl=document.createElement('button');exhEl.type='button';exhEl.className='lib-gear lib-exhibits';exhEl.setAttribute('aria-label','查看展品');exhEl.title='查看展品';exhEl.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/></svg>';
+  exhEl.addEventListener('click',function(e){e.stopPropagation();openHolo();});
+  ['pointerdown','touchstart','mousedown'].forEach(function(ev){exhEl.addEventListener(ev,function(e){e.stopPropagation();});});
+  host.appendChild(exhEl);exhEl.style.display='none';
   var setEl=null;
   var GRPS=[['look','视角'],['gyro','陀螺仪'],['ctl',COARSE?'摇杆与按键':'按键'],['sfx','音效']];
   var ROWS=[   /* [键, 名称, 类型, 最小, 最大, 步长, 显示, 设备(touch/desk), 分组] */
@@ -1202,6 +1276,7 @@
     ['invertY','反转 Y 轴','check',0,0,0,null,'','look'],
     ['smooth','视角平滑','range',0,1,0.05,function(v){return v===0?'关':Math.round(v*100)+'%';},'','look'],
     ['fov','视野（FOV）','range',55,100,1,function(v){return v+'°';},'','look'],
+    ['reduceMotion','减少动效与暂停视频','check',0,0,0,null,'','look'],
     ['gyro','开启陀螺仪','check',0,0,0,null,'touch','gyro'],
     ['gyroX','横向灵敏度','range',0.2,3,0.05,function(v){return v.toFixed(2)+'×';},'touch','gyro'],
     ['gyroY','纵向灵敏度','range',0.2,3,0.05,function(v){return v.toFixed(2)+'×';},'touch','gyro'],
@@ -1221,7 +1296,7 @@
   var RESERVED={KeyW:1,KeyA:1,KeyS:1,KeyD:1,KeyE:1,Escape:1,ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,ShiftLeft:1,ShiftRight:1};
   function buildSet(){
     var el=document.createElement('div');el.className='lib-set';
-    var h='<div class="lib-set__panel" role="dialog" aria-label="设置"><div class="lib-set__hd">设置 · 操控<button type="button" class="lib-set__x" aria-label="关闭">×</button></div><div class="lib-set__bd">';
+    var h='<div class="lib-set__panel" id="lib-set-dialog" role="dialog" aria-modal="true" aria-label="设置"><div class="lib-set__hd">设置 · 操控<button type="button" class="lib-set__x" aria-label="关闭">×</button></div><div class="lib-set__bd">';
     GRPS.forEach(function(g,gi){   /* v6d：按分组折叠，默认只展开「视角」 */
       var rs=ROWS.filter(function(r){return r[8]===g[0];});if(!rs.length){return;}
       h+='<details class="lib-set__grp"'+(gi===0?' open':'')+'><summary class="lib-set__sum">'+g[1]+'</summary><div class="lib-set__gb">';
@@ -1245,7 +1320,12 @@
       S[binding]=e.code;binding=null;fillSet();saveS();
     },true);
     el.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bind]');if(!b){return;}binding=b.getAttribute('data-bind');b.textContent='请按下新按键…';b.classList.add('is-wait');});
-    ['pointerdown','touchstart','mousedown','keydown','wheel'].forEach(function(ev){el.addEventListener(ev,function(e){e.stopPropagation();});});
+    ['pointerdown','touchstart','mousedown','wheel'].forEach(function(ev){el.addEventListener(ev,function(e){e.stopPropagation();});});
+    el.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&!binding){e.preventDefault();e.stopPropagation();closeSet();return;}
+      if(e.key==='Tab'){e.stopPropagation();trapTab(e,el.querySelector('.lib-set__panel'));return;}
+      e.stopPropagation();
+    });
     el.addEventListener('input',function(e){
       var k=e.target.getAttribute('data-k');if(!k){return;}
       S[k]=e.target.type==='checkbox'?e.target.checked:parseFloat(e.target.value);
@@ -1257,17 +1337,17 @@
       if(e.target.type==='checkbox'&&!e.target.checked){return;}
       sfxUnlock();sfxPreview(k.replace(/V$/,''));
     });
-    el.querySelector('.lib-set__x').addEventListener('click',closeSet);
-    el.querySelector('.lib-set__ok').addEventListener('click',closeSet);
-    el.querySelector('.lib-set__exit').addEventListener('click',function(){closeSet();if(exitBtn){exitBtn.click();}});   /* v5aa：退出展台从右上角收进设置面板 */
-    el.querySelector('.lib-set__reset').addEventListener('click',function(){for(var k in SDEF){S[k]=SDEF[k];}S.gyro=COARSE&&GYRO_HAS;gyroSetSess(!S.gyro);setGyro(S.gyro);fillSet();applyS();saveS();});
+    el.querySelector('.lib-set__x').addEventListener('click',function(){closeSet();});
+    el.querySelector('.lib-set__ok').addEventListener('click',function(){closeSet();});
+    el.querySelector('.lib-set__exit').addEventListener('click',function(){closeSet(true);if(exitBtn){exitBtn.click();}});   /* v5aa：退出展台从右上角收进设置面板 */
+    el.querySelector('.lib-set__reset').addEventListener('click',function(){for(var k in SDEF){S[k]=SDEF[k];}S.gyro=COARSE&&GYRO_HAS;gyroSetSess(!S.gyro);setGyro(S.gyro);fillSet();applyS();saveS();announce('设置已恢复默认');});
     el.addEventListener('click',function(e){if(e.target===el){closeSet();}});
     host.appendChild(el);return el;
   }
   function fillSet(){
     ROWS.forEach(function(r){
       var inp=setEl.querySelector('[data-k="'+r[0]+'"]');
-      if(r[2]==='key'){var bb=setEl.querySelector('[data-bind="'+r[0]+'"]');bb.textContent=keyName(S[r[0]]);bb.classList.remove('is-wait');return;}
+      if(r[2]==='key'){var bb=setEl.querySelector('[data-bind="'+r[0]+'"]');var kn=keyName(S[r[0]]);bb.textContent=kn;bb.setAttribute('aria-label',kn+'，'+r[1]+'，点击修改');bb.classList.remove('is-wait');return;}
       if(r[2]==='sfx'){inp.checked=!!S[r[0]];var rg=setEl.querySelector('[data-k="'+r[0]+'V"]');rg.value=S[r[0]+'V'];rg.disabled=!S[r[0]];
         setEl.querySelector('[data-v="'+r[0]+'V"]').textContent=S[r[0]]?r[6](+S[r[0]+'V']):'关';setEl.querySelector('[data-row="'+r[0]+'"]').classList.toggle('is-mute',!S[r[0]]);return;}
       if(r[2]==='check'){inp.checked=!!S[r[0]];}
@@ -1288,8 +1368,16 @@
     fillSet();setOpen=true;keys={};joy=null;drag=null;lookDX=lookDY=0;unlockMouse();syncNP();
     knob.style.left='32px';knob.style.top='32px';
     setEl.classList.add('is-on');
+    gearEl.setAttribute('aria-expanded','true');
+    var sx=setEl.querySelector('.lib-set__x');if(sx){setTimeout(function(){if(setOpen){sx.focus();}},20);}
   }
-  function closeSet(){if(!setOpen){return;}binding=null;setOpen=false;setEl.classList.remove('is-on');syncNP();host.focus();}
+  function closeSet(silent){
+    if(!setOpen){return;}
+    binding=null;setOpen=false;setEl.classList.remove('is-on');
+    gearEl.setAttribute('aria-expanded','false');
+    syncNP();
+    if(!silent){gearEl.focus();}
+  }
   gearEl.addEventListener('click',function(e){e.stopPropagation();setOpen?closeSet():openSet();});
   ['pointerdown','touchstart','mousedown'].forEach(function(ev){gearEl.addEventListener(ev,function(e){e.stopPropagation();});});
   window.__libSettings=S;
