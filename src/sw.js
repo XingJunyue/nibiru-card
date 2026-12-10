@@ -1,8 +1,8 @@
 /* 尼比鲁 PWA：页面走网络优先（保证拿到最新版），带版本号的静态资源缓存优先；视频（分段请求）不缓存；v6q：脚步 / 跳跃音效（两个小文件）安装时预缓存 v6r：走路 / 跑步样本更清脆（音频 URL 参数换 v6r，避免缓存旧声）
    自动更新：每次部署只改 VERSION → sw.js 字节变化 → 浏览器装新 SW → skipWaiting + clients.claim → 页面收到 controllerchange 后自动刷新一次 */
-const VERSION = 'v6u';
+const VERSION = 'v7a';
 const CACHE = 'nibiru-' + VERSION;
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/assets/sfx/steps.ogg?v6u', '/assets/sfx/steps.m4a?v6u'])).catch(() => {})); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/assets/sfx/steps.ogg?v7a', '/assets/sfx/steps.m4a?v7a'])).catch(() => {})); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request;
