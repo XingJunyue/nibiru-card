@@ -1,0 +1,100 @@
+/* ============================================================
+   tokens.css — Pearl Lagoon 设计令牌（v8a）
+   来源：仓库根目录 DESIGN.md（Pearl Lagoon）。
+   注意：液态玻璃材质（--glass-*、--glass-lit、--glass-surface-blur 等）
+   仍由 index.html 原有定义负责，这里不覆盖；联系方式区域也不消费这些令牌。
+   主题：基准 = 夜湖（night lagoon，深色）；data-theme="light" 或系统浅色 = 珍珠湖。
+   ============================================================ */
+:root{
+  /* —— 字体 —— */
+  --pl-font-serif:Baskerville,"Libre Baskerville","Noto Serif SC","Songti SC","STSong",serif;
+  --pl-font-sans:system-ui,-apple-system,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+
+  /* —— 字号档位（DESIGN.md §3） —— */
+  --pl-fs-figure:52px;   --pl-lh-figure:1.0;
+  --pl-fs-wordmark:46px; --pl-lh-wordmark:1.1;
+  --pl-fs-display:38px;  --pl-lh-display:1.1;
+  --pl-fs-title:34px;    --pl-lh-title:1.1;
+  --pl-fs-stat:30px;
+  --pl-fs-card-title:22px; --pl-fs-panel-title:20px; --pl-lh-card-title:1.15;
+  --pl-fs-reading:18px;  --pl-lh-reading:1.5;
+  --pl-fs-quote:20px;    --pl-lh-quote:1.4;
+  --pl-fs-aside:16px;    --pl-lh-aside:1.2;
+  --pl-fs-body:14px;     --pl-lh-body:1.4;
+  --pl-fs-button:15px;
+  --pl-fs-chip:13px;
+  --pl-fs-tag:11px;
+  --pl-fs-bar-title:12px; --pl-ls-bar-title:1.6px;
+  --pl-fs-eyebrow:10.5px; --pl-ls-eyebrow:1.4px;
+
+  /* —— 圆角 —— */
+  --pl-r-tile:22px; --pl-r-note:26px; --pl-r-panel:28px; --pl-r-sheet:34px; --pl-r-pill:9999px;
+
+  /* —— 间距 —— */
+  --pl-chrome-margin:16px; --pl-title-margin:22px; --pl-card-padding:18px; --pl-sheet-padding:24px;
+  --pl-card-gap:13px; --pl-panel-gap:11px; --pl-title-top:18px; --pl-glass-circle:44px;
+
+  /* —— 夜湖（基准深色） —— */
+  --pl-ink:#ECEFEC;
+  --pl-ink-2:rgba(236,239,236,0.66);
+  --pl-ink-3:rgba(236,239,236,0.40);
+  --pl-hairline:rgba(236,239,236,0.14);
+  --pl-on-ink:#1A2126;
+  --pl-canvas:#1B2328;
+  --pl-water-top:#1E272D; --pl-water-mid:#222C31; --pl-water-warm:#2B3133; --pl-water-low:#232B2F; --pl-water-deep:#151C20;
+  --pl-sunlight:rgba(255,236,200,0.10);
+  --pl-mist:rgba(30,39,45,0.70);
+  --pl-wash:rgba(233,235,230,0.02);
+  --pl-swell-opacity:.22;
+  --pl-frost:rgba(26,33,38,0.38);
+  --pl-frost-strong:rgba(26,33,38,0.50);
+  --pl-frost-rim:rgba(255,255,255,0.16);
+  --pl-chip:rgba(255,255,255,0.14);
+  --pl-tag:rgba(255,255,255,0.10);
+  --pl-selected-well:rgba(236,239,236,0.10);
+  --pl-shadow:0 8px 18px rgba(0,0,0,0.28);
+}
+
+/* —— 珍珠湖（浅色，DESIGN.md 原值） —— */
+:root[data-theme="light"]{
+  --pl-ink:#1A2126;
+  --pl-ink-2:#1A21269E;
+  --pl-ink-3:#1A212661;
+  --pl-hairline:#1A21261F;
+  --pl-on-ink:#FFFFFF;
+  --pl-canvas:#D6DCDB;
+  --pl-water-top:#C3CED2; --pl-water-mid:#D6DCDB; --pl-water-warm:#E9E6DA; --pl-water-low:#D3D8D4; --pl-water-deep:#B7C2C6;
+  --pl-sunlight:rgba(255,244,218,0.55);
+  --pl-mist:rgba(221,227,227,0.75);
+  --pl-wash:rgba(233,235,230,0.08);
+  --pl-swell-opacity:1;
+  --pl-frost:#FFFFFF57;
+  --pl-frost-strong:#FFFFFF75;
+  --pl-frost-rim:#FFFFFFB3;
+  --pl-chip:#FFFFFFD1;
+  --pl-tag:#FFFFFF99;
+  --pl-selected-well:#1A212617;
+  --pl-shadow:0 8px 18px #2F44501A;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --pl-ink:#1A2126;
+    --pl-ink-2:#1A21269E;
+    --pl-ink-3:#1A212661;
+    --pl-hairline:#1A21261F;
+    --pl-on-ink:#FFFFFF;
+    --pl-canvas:#D6DCDB;
+    --pl-water-top:#C3CED2; --pl-water-mid:#D6DCDB; --pl-water-warm:#E9E6DA; --pl-water-low:#D3D8D4; --pl-water-deep:#B7C2C6;
+    --pl-sunlight:rgba(255,244,218,0.55);
+    --pl-mist:rgba(221,227,227,0.75);
+    --pl-wash:rgba(233,235,230,0.08);
+    --pl-swell-opacity:1;
+    --pl-frost:#FFFFFF57;
+    --pl-frost-strong:#FFFFFF75;
+    --pl-frost-rim:#FFFFFFB3;
+    --pl-chip:#FFFFFFD1;
+    --pl-tag:#FFFFFF99;
+    --pl-selected-well:#1A212617;
+    --pl-shadow:0 8px 18px #2F44501A;
+  }
+}
