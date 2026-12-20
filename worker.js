@@ -1,11 +1,7 @@
-// 入口：www 跳转到主域名，其余交给静态资源
+// 静态资源由 Cloudflare 直接发送（免费不限量）；www 跳转由 Cloudflare 跳转规则处理。
+// 只有找不到静态文件时才会走到这里。
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.hostname.startsWith('www.')) {
-      url.hostname = url.hostname.slice(4);
-      return Response.redirect(url.toString(), 308);
-    }
     return env.ASSETS.fetch(request);
   }
 };
