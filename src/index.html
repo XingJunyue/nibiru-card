@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7c","three/addons/":"./js/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/ui-kit.css?v7c">
+<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7d","three/addons/":"./js/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="css/ui-kit.css?v7d">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -150,7 +150,7 @@ main:focus{outline:none}
 }
 
 /* 作品（横滑卡片，玻璃卡） */
-.cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-inline:16px;margin-block:8px}
+.cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-inline:16px;margin-block:8px}
 .cards::-webkit-scrollbar{height:8px}
 .cards::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:999px}
 html[data-follow="on"] .card{transform:perspective(900px) rotateX(calc(var(--tiltX,0) * 1deg)) rotateY(calc(var(--tiltY,0) * 1deg));transition:transform .55s var(--ease)}
@@ -191,6 +191,10 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
 .card-thumb:hover{transform:translateY(-1px)}
 .card-thumb:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .t-card-title{display:block;margin-top:12px}
+.card-thumb img{width:88px;height:88px;object-fit:contain;border-radius:20px}
+.card-note{display:block;margin-top:4px;color:var(--fg2)}
+.card-desc{margin:8px 0 0;color:var(--fg2);font-size:13px;line-height:19px}
+.card{text-decoration:none;color:inherit}
 
 /* 发布会区块：滚动钉屏，三段进度 */
 .stage-outer{height:300vh;position:relative}
@@ -352,6 +356,7 @@ dialog{
 
   <section class="sec" aria-labelledby="works-title">
     <h2 class="sec-title t-heading-5" id="works-title">作品</h2>
+    <div class="cards" id="works-cards" role="list"></div>
     <button class="btn" id="library-open" type="button">进入我的空间</button>
   </section>
 
@@ -409,7 +414,7 @@ dialog{
 
 <div class="contact-panel" id="cp-wechat" role="dialog" aria-modal="true" aria-label="抖音" aria-hidden="true" inert>
   <div class="cp-head"><span>抖音</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
-  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7c"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
+  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7d"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
 </div>
 </aside>
 
@@ -550,10 +555,27 @@ dialog{
 <div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
-<script src="js/main.js?v7c"></script>
-<script src="js/exhibits.js?v7c" defer></script>
-<script src="js/holo-liquid.js?v7c" defer></script>
-<script src="js/lib3d.js?v7c" defer></script>
+<script src="js/main.js?v7d"></script>
+<script src="js/exhibits.js?v7d" defer></script>
+<script src="js/holo-liquid.js?v7d" defer></script>
+<script>/* 首页作品横滑卡片：读 exhibits.js 的展品表 */
+document.addEventListener('DOMContentLoaded',function(){
+  var box=document.getElementById('works-cards'),ex=window.NIBIRU_EXHIBITS||{};if(!box){return;}
+  Object.keys(ex).forEach(function(k){var e=ex[k];if(!e||!e.title||e.title==='作品名'){return;}
+    var c=document.createElement(e.link?'a':'div');c.className='card';c.setAttribute('role','listitem');
+    if(e.link){c.href=e.link;c.target='_blank';c.rel='noopener';}
+    else{c.style.cursor='pointer';c.addEventListener('click',function(){var b=document.getElementById('library-open');if(b){b.click();}});}
+    var th=document.createElement('div');th.className='card-thumb';
+    if(e.image){var im=document.createElement('img');im.src=e.image;im.alt=e.title;im.loading='lazy';th.appendChild(im);}
+    var t=document.createElement('strong');t.className='t-card-title';t.textContent=e.title;
+    c.appendChild(th);c.appendChild(t);
+    if(e.note){var n=document.createElement('span');n.className='card-note t-caption-5';n.textContent=e.note;c.appendChild(n);}
+    if(e.desc){var d=document.createElement('p');d.className='card-desc';d.textContent=e.desc;c.appendChild(d);}
+    box.appendChild(c);});
+});
+</script>
+
+<script src="js/lib3d.js?v7d" defer></script>
 <script>/* v5r PWA 自动更新：加载时 / 回到前台 / 每 30 分钟检查新版 SW；新 SW 接管后自动刷新一次（防循环）；
    全息窗口、设置面板、密钥输入框或 3D 展台打开时先不刷新，等关掉再刷 */
 (function(){if(!("serviceWorker" in navigator)){return;}
