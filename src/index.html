@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7i","three/addons/":"./js/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/ui-kit.css?v7i">
+<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7j","three/addons/":"./js/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="css/ui-kit.css?v7j">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -228,6 +228,13 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
 .shot-box.open{display:grid}
 .shot-box img{max-width:min(92vw,460px);max-height:86vh;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .shot-box p{margin:12px 0 0;color:#fff;text-align:center;font-size:14px}
+.carousel-shell{height:68vh;max-height:560px;min-height:420px;border-radius:24px;overflow:hidden;
+  background-color:var(--glass-surface);border:1px solid var(--glass-surface-edge);box-shadow:var(--glass-lit);
+  -webkit-backdrop-filter:var(--glass-surface-blur);backdrop-filter:var(--glass-surface-blur)}
+.flex-carousel__title{color:var(--fg)}
+.gallery-hint{margin:14px 0 0;display:flex;align-items:center;gap:8px}
+.gallery-hint .arrow-anim{display:inline-block;animation:slideHint 1.4s ease-in-out infinite}
+@keyframes slideHint{0%,100%{transform:translateX(0)}50%{transform:translateX(8px)}}
 .works-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .wk{display:grid;grid-template-columns:64px 1fr;gap:4px 14px;align-items:start;padding:14px;border-radius:20px;
   background-color:var(--glass-surface);border:1px solid var(--glass-surface-edge);box-shadow:var(--glass-lit);
@@ -357,6 +364,7 @@ dialog{
   .stage-line span,.stage-card{opacity:1;transform:none}
 }
 </style>
+<link rel="stylesheet" href="css/flex-carousel.css?v7j">
 </head>
 <body>
 <div class="wrap">
@@ -391,11 +399,11 @@ dialog{
       </div>
     </div>
   </section>
-  <section class="sec works" aria-labelledby="works-title">
+  <section class="sec works" id="works" aria-labelledby="works-title">
     <p class="sec-kicker">01 / WORKS</p>
     <h2 class="sec-title t-heading-5" id="works-title">作品展示</h2>
-    <p class="sec-sub">拖动浏览 · 点击放大 · 自动轮播</p>
-    <div class="shots" id="shots" role="list" aria-label="作品截图"></div>
+    <div class="carousel-shell"><div id="flexCarousel" class="flex-carousel" aria-label="作品截图轮播"></div></div>
+    <p class="sec-sub gallery-hint">拖动浏览 · 点击放大 · 自动轮播 <span class="arrow-anim">→</span></p>
   </section>
   <section class="sec works" aria-labelledby="dl-title">
     <p class="sec-kicker">02 / DOWNLOAD</p>
@@ -444,7 +452,7 @@ dialog{
 
 <div class="contact-panel" id="cp-wechat" role="dialog" aria-modal="true" aria-label="抖音" aria-hidden="true" inert>
   <div class="cp-head"><span>抖音</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
-  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7i"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
+  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7j"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
 </div>
 </aside>
 
@@ -585,11 +593,12 @@ dialog{
 <div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
-<script src="js/main.js?v7i"></script>
-<script src="js/exhibits.js?v7i" defer></script>
-<script src="js/holo-liquid.js?v7i" defer></script>
+<script src="js/main.js?v7j"></script>
+<script src="js/exhibits.js?v7j" defer></script>
+<script src="js/vendor/flex-carousel.js?v7j" defer></script>
+<script src="js/holo-liquid.js?v7j" defer></script>
 
-<script src="js/lib3d.js?v7i" defer></script>
+<script src="js/lib3d.js?v7j" defer></script>
 <script>/* v5r PWA 自动更新：加载时 / 回到前台 / 每 30 分钟检查新版 SW；新 SW 接管后自动刷新一次（防循环）；
    全息窗口、设置面板、密钥输入框或 3D 展台打开时先不刷新，等关掉再刷 */
 (function(){if(!("serviceWorker" in navigator)){return;}
