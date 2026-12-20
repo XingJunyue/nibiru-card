@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7f","three/addons/":"./js/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/ui-kit.css?v7f">
+<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7g","three/addons/":"./js/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="css/ui-kit.css?v7g">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -211,13 +211,16 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
 .stage-card:nth-child(3){transition-delay:240ms}
 .stage-panel.on .stage-card{opacity:1;transform:translateX(0)}
 .stage-num{font-variant-numeric:tabular-nums}
-.work-idx{font-variant-numeric:tabular-nums;color:var(--fg2);font-size:14px;line-height:20px;letter-spacing:.08em}
-.work-idx b{color:var(--fg);font-size:56px;line-height:60px;font-weight:700;margin-right:6px}
-.work-icon{width:128px;height:128px;object-fit:contain;border-radius:28px;margin:24px auto 0;display:block;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.work-title{margin:20px 0 0;font-size:28px;line-height:36px;font-weight:700}
-.work-note{margin:6px 0 0;color:var(--fg2);font-size:13px;line-height:18px}
-.work-desc{margin:14px auto 0;max-width:420px;color:var(--fg2);font-size:15px;line-height:23px;text-wrap:pretty}
-.work-go{display:inline-block;margin-top:20px}
+.work-card{width:min(360px,calc(100vw - 48px));margin:0 auto;padding:28px 24px 24px;text-align:center;
+  background-color:var(--glass-surface);border:1px solid var(--glass-surface-edge);border-radius:28px;box-shadow:var(--glass-lit);
+  -webkit-backdrop-filter:var(--glass-surface-blur);backdrop-filter:var(--glass-surface-blur)}
+.work-idx{margin:0;font-variant-numeric:tabular-nums;color:var(--fg2);font-size:13px;line-height:18px;letter-spacing:.12em}
+.work-idx b{color:var(--fg);font-weight:700}
+.work-icon{width:168px;height:168px;object-fit:contain;border-radius:36px;margin:16px auto 0;display:block;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.work-title{margin:18px 0 0;font-size:26px;line-height:32px;font-weight:700}
+.work-note{margin:4px 0 0;color:var(--fg2);font-size:13px;line-height:18px}
+.work-desc{margin:12px 0 0;color:var(--fg2);font-size:15px;line-height:22px;text-wrap:pretty}
+.work-go{display:inline-block;margin-top:18px}
 .stage-sub{margin-top:16px;color:var(--fg2);font-size:16px;line-height:24px}
 /* v5q：去掉「减少动画」分支，电脑与手机表现一致 */
 
@@ -411,7 +414,7 @@ dialog{
 
 <div class="contact-panel" id="cp-wechat" role="dialog" aria-modal="true" aria-label="抖音" aria-hidden="true" inert>
   <div class="cp-head"><span>抖音</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
-  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7f"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
+  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7g"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
 </div>
 </aside>
 
@@ -552,11 +555,11 @@ dialog{
 <div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
-<script src="js/main.js?v7f"></script>
-<script src="js/exhibits.js?v7f" defer></script>
-<script src="js/holo-liquid.js?v7f" defer></script>
+<script src="js/main.js?v7g"></script>
+<script src="js/exhibits.js?v7g" defer></script>
+<script src="js/holo-liquid.js?v7g" defer></script>
 
-<script src="js/lib3d.js?v7f" defer></script>
+<script src="js/lib3d.js?v7g" defer></script>
 <script>/* v5r PWA 自动更新：加载时 / 回到前台 / 每 30 分钟检查新版 SW；新 SW 接管后自动刷新一次（防循环）；
    全息窗口、设置面板、密钥输入框或 3D 展台打开时先不刷新，等关掉再刷 */
 (function(){if(!("serviceWorker" in navigator)){return;}

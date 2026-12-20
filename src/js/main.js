@@ -62,9 +62,9 @@ document.addEventListener('DOMContentLoaded',function(){
   if(host){
     list.forEach(function(e,i){
       var pnl=document.createElement('div');pnl.className='stage-panel stage-work';
-      var box=document.createElement('div');
+      var box=document.createElement('div');box.className='work-card';
       var idx=document.createElement('p');idx.className='work-idx';
-      var b=document.createElement('b');b.textContent=String(i+1);idx.appendChild(b);idx.appendChild(document.createTextNode('/ '+list.length));box.appendChild(idx);
+      var b=document.createElement('b');b.textContent=String(i+1);idx.appendChild(b);idx.appendChild(document.createTextNode(' / '+list.length));box.appendChild(idx);
       if(e.image){var im=document.createElement('img');im.className='work-icon';im.src=e.image;im.alt=e.title;im.loading='lazy';box.appendChild(im);}
       var t=document.createElement('h3');t.className='work-title';t.textContent=e.title;box.appendChild(t);
       if(e.note){var n=document.createElement('p');n.className='work-note';n.textContent=e.note;box.appendChild(n);}
@@ -77,7 +77,10 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   var panels=outer.querySelectorAll('.stage-panel');
   var N=panels.length;
-  outer.style.height=(N*100)+'vh';
+  /* 标语每段一屏，作品每件 0.6 屏，滚动更紧凑 */
+  var w=[],sum=0;
+  for(var i=0;i<N;i++){var x=panels[i].classList.contains('stage-work')?60:100;w.push(x);sum+=x;}
+  outer.style.height=(sum+100)+'vh';
   var rmq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
   if(rmq&&rmq.matches){outer.style.height='';return;}
   function setPanels(active){
@@ -89,7 +92,8 @@ document.addEventListener('DOMContentLoaded',function(){
     var rect=outer.getBoundingClientRect();
     var total=rect.height-window.innerHeight;
     var p=total>0?Math.max(0,Math.min(1,-rect.top/total)):0;
-    var active=Math.min(N-1,Math.floor(p*N));
+    var pos=p*sum,acc=0,active=N-1;
+    for(var i=0;i<N;i++){acc+=w[i];if(pos<acc){active=i;break;}}
     if(active!==lastActive){setPanels(active);lastActive=active;}
   }
   window.addEventListener('scroll',function(){
