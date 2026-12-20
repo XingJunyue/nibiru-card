@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v8a","three/addons/":"./js/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/tokens.css?v8a">
+<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v8b","three/addons/":"./js/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="css/tokens.css?v8b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Noto+Serif+SC:wght@400&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/ui-kit.css?v8a">
+<link rel="stylesheet" href="css/ui-kit.css?v8b">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -233,6 +233,7 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
 .carousel-shell{height:72vh;max-height:600px;min-height:460px;border-radius:var(--pl-r-panel);overflow:hidden;
   background-color:var(--glass-surface);border:1px solid var(--glass-surface-edge);box-shadow:var(--glass-lit);
   -webkit-backdrop-filter:var(--glass-surface-blur);backdrop-filter:var(--glass-surface-blur)}
+.carousel-shell .flex-carousel{overscroll-behavior:auto;touch-action:pan-y}
 .flex-carousel__title{color:var(--pl-ink)}
 .gallery-hint{margin:14px 0 0;display:flex;align-items:center;gap:8px}
 .gallery-hint .arrow-anim{display:inline-block;animation:slideHint 1.4s ease-in-out infinite}
@@ -358,7 +359,7 @@ dialog{
 .dialog-cap{margin:12px 0 0;color:var(--pl-ink-2);font-size:12px;line-height:16px}
 .dialog-act{margin-top:16px}
 
-/* ================= v8a · Pearl Lagoon：湖面背景 + 字体 + 墨色（液态玻璃与联系方式保持原样） ================= */
+/* ================= v8b · Pearl Lagoon：湖面背景 + 字体 + 墨色（液态玻璃与联系方式保持原样） ================= */
 /* 湖面：竖向珍珠渐变 + 62%/42% 暖光 + 顶部雾幕；波纹由下方 canvas 只画一次 */
 .lake{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none;overflow:hidden;
   background:
@@ -381,7 +382,7 @@ html.lib-on .lake{display:none}
 .foot span{color:var(--pl-ink-2);font-family:var(--pl-font-serif);font-style:italic;font-synthesis-style:none;font-size:15px;line-height:var(--pl-lh-aside)}
 /* 内容卡片：保留原液态玻璃材质，只补 Pearl Lagoon 的长软投影 */
 .carousel-shell,.wk{box-shadow:var(--glass-lit),var(--pl-shadow)}
-/* 联系方式区域：保持 v8a 原样（不吃 Pearl Lagoon 的字体 / 墨色） */
+/* 联系方式区域：保持 v8b 原样（不吃 Pearl Lagoon 的字体 / 墨色） */
 aside[aria-label="联系方式"]{color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
 @media (max-width:360px){
   .ht-name{font-size:40px}
@@ -397,11 +398,11 @@ aside[aria-label="联系方式"]{color:var(--fg);font-family:system-ui,-apple-sy
   .stage-line span,.stage-card{opacity:1;transform:none}
 }
 </style>
-<link rel="stylesheet" href="css/flex-carousel.css?v8a">
+<link rel="stylesheet" href="css/flex-carousel.css?v8b">
 </head>
 <body>
 <div class="lake" aria-hidden="true"><canvas id="lake-cv"></canvas></div>
-<script>/* v8a 湖面波纹：按 DESIGN.md 画三层模糊椭圆（大涌 / 细纹 / 闪光），越往下越大；只在加载与宽度变化时重画一次 */
+<script>/* v8b 湖面波纹：按 DESIGN.md 画三层模糊椭圆（大涌 / 细纹 / 闪光），越往下越大；只在加载与宽度变化时重画一次 */
 (function(){
   var cv=document.getElementById('lake-cv');if(!cv||!cv.getContext){return;}
   var ctx=cv.getContext('2d');if(!ctx){return;}
@@ -660,12 +661,12 @@ aside[aria-label="联系方式"]{color:var(--fg);font-family:system-ui,-apple-sy
 <div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
-<script src="js/main.js?v8a"></script>
-<script src="js/exhibits.js?v8a" defer></script>
-<script src="js/vendor/flex-carousel.js?v8a" defer></script>
-<script src="js/holo-liquid.js?v8a" defer></script>
+<script src="js/main.js?v8b"></script>
+<script src="js/exhibits.js?v8b" defer></script>
+<script src="js/vendor/flex-carousel.js?v8b" defer></script>
+<script src="js/holo-liquid.js?v8b" defer></script>
 
-<script src="js/lib3d.js?v8a" defer></script>
+<script src="js/lib3d.js?v8b" defer></script>
 <script>/* v5r PWA 自动更新：加载时 / 回到前台 / 每 30 分钟检查新版 SW；新 SW 接管后自动刷新一次（防循环）；
    全息窗口、设置面板、密钥输入框或 3D 展台打开时先不刷新，等关掉再刷 */
 (function(){if(!("serviceWorker" in navigator)){return;}
