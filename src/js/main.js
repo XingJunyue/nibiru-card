@@ -65,7 +65,7 @@
   }
   if(reduce){
     setPanels(0);
-    if(numEl){numEl.textContent='3';}
+    if(numEl){numEl.textContent='5';}
     return;
   }
   var raf=0,lastActive=-1;
@@ -81,7 +81,7 @@
     }
     if(active===2&&numEl){
       var t=Math.max(0,Math.min(1,(p-2/3)/(1/3)));
-      numEl.textContent=String(Math.round(t*3));
+      numEl.textContent=String(Math.round(t*5));
     }
   }
   window.addEventListener('scroll',function(){

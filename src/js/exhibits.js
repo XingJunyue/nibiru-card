@@ -44,6 +44,13 @@ window.NIBIRU_EXHIBITS = {
   'L3': { title: '知时', desc: '一个好看的课程表：一键导入教务课表，桌面小部件、待办提醒，十八套水墨皮肤，深浅色都有。', note: '安卓应用 · 开源', image: 'assets/works/zhishi.png?v1', model: 'glass-cube',
           link: 'https://github.com/XingJunyue/zhishi' },
 
+  /* L3 右边一格（M 列第 3 格）：知时 AI Next，液态玻璃方块，点一下直达 GitHub 仓库 */
+  'M3': { title: '知时 AI Next', desc: '知时 AI 的界面重做版：暖白底、液态玻璃面板和胶囊导航；AI 助手改成象牙纸风格，改动可逐项撤销，语音输入支持高精度识别。', note: '安卓应用 · 开源', image: 'assets/works/zhishi-ai-next.png?v1', model: 'glass-cube',
+          link: 'https://github.com/XingJunyue/zhishi-ai-next' },
+
+  /* M3 右边一格（N 列第 3 格）：错题本，液态玻璃方块（仓库私有，暂不放链接） */
+  'N3': { title: '错题本', desc: '拍照录错题，裁剪、标错因，一题多图；FSRS 间隔复习、弱点分析和考前模式，助手一步步讲题，云端同步。', note: '安卓应用', image: 'assets/works/cuotiben.png?v1', model: 'glass-cube' },
+
   /* 示例（把下面这行移到注释外面即生效）：
   'H1': { title: '作品名', desc: '一句话介绍', image: 'assets/works/h1.webp', link: 'https://example.com' },
   */
