@@ -52,55 +52,47 @@
   }
 })();
 
-/* 发布会区块：滚动进度驱动；前两段是标语，之后每滚一屏看一件作品（读 exhibits.js）；减动效直接全部平铺 */
-document.addEventListener('DOMContentLoaded',function(){
+/* 发布会区块：滚动进度驱动，两段标语切换；减动效直接静态显示 */
+(function(){
   var outer=document.getElementById('stage');
   if(!outer){return;}
-  var host=document.getElementById('stage-works');
-  var ex=window.NIBIRU_EXHIBITS||{};
-  var list=Object.keys(ex).map(function(k){return ex[k];}).filter(function(e){return e&&e.title&&e.title!=='作品名';});
-  if(host){
-    list.forEach(function(e,i){
-      var pnl=document.createElement('div');pnl.className='stage-panel stage-work';
-      var box=document.createElement('div');box.className='work-card';
-      var idx=document.createElement('p');idx.className='work-idx';
-      var b=document.createElement('b');b.textContent=String(i+1);idx.appendChild(b);idx.appendChild(document.createTextNode(' / '+list.length));box.appendChild(idx);
-      if(e.image){var im=document.createElement('img');im.className='work-icon';im.src=e.image;im.alt=e.title;im.loading='lazy';box.appendChild(im);}
-      var t=document.createElement('h3');t.className='work-title';t.textContent=e.title;box.appendChild(t);
-      if(e.note){var n=document.createElement('p');n.className='work-note';n.textContent=e.note;box.appendChild(n);}
-      if(e.desc){var d=document.createElement('p');d.className='work-desc';d.textContent=e.desc;box.appendChild(d);}
-      if(e.link){var a=document.createElement('a');a.className='btn work-go';a.href=e.link;a.target='_blank';a.rel='noopener';a.textContent='打开作品 ↗';box.appendChild(a);}
-      else if(e.lock){var g=document.createElement('button');g.type='button';g.className='btn work-go';g.textContent='在我的空间里打开';g.addEventListener('click',function(){var o=document.getElementById('library-open');if(o){o.click();}});box.appendChild(g);}
-      pnl.appendChild(box);host.parentNode.insertBefore(pnl,host);
-    });
-    host.parentNode.removeChild(host);
-  }
-  var panels=outer.querySelectorAll('.stage-panel');
-  var N=panels.length;
-  /* 标语每段一屏，作品每件 0.6 屏，滚动更紧凑 */
-  var w=[],sum=0;
-  for(var i=0;i<N;i++){var x=panels[i].classList.contains('stage-work')?60:100;w.push(x);sum+=x;}
-  outer.style.height=(sum+100)+'vh';
+  var panels=outer.querySelectorAll('.stage-panel'),N=panels.length;
+  outer.style.height=(N*100+50)+'vh';
   var rmq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
-  if(rmq&&rmq.matches){outer.style.height='';return;}
-  function setPanels(active){
-    for(var i=0;i<N;i++){panels[i].classList.toggle('on',i===active);}
-  }
-  var raf=0,lastActive=-1;
+  if(rmq&&rmq.matches){outer.style.height='';for(var j=0;j<N;j++){panels[j].classList.add('on');}return;}
+  var raf=0,last=-1;
   function apply(){
     raf=0;
-    var rect=outer.getBoundingClientRect();
-    var total=rect.height-window.innerHeight;
+    var rect=outer.getBoundingClientRect(),total=rect.height-window.innerHeight;
     var p=total>0?Math.max(0,Math.min(1,-rect.top/total)):0;
-    var pos=p*sum,acc=0,active=N-1;
-    for(var i=0;i<N;i++){acc+=w[i];if(pos<acc){active=i;break;}}
-    if(active!==lastActive){setPanels(active);lastActive=active;}
+    var a=Math.min(N-1,Math.floor(p*N));
+    if(a!==last){for(var i=0;i<N;i++){panels[i].classList.toggle('on',i===a);}last=a;}
   }
-  window.addEventListener('scroll',function(){
-    if(!raf){raf=window.requestAnimationFrame(function(){apply();});}
-  },{passive:true});
-  window.addEventListener('resize',apply);
+  window.addEventListener('scroll',function(){if(!raf){raf=window.requestAnimationFrame(apply);}},{passive:true});
   apply();
+})();
+
+/* 作品卡片：读 exhibits.js 的展品表，紧凑列表（图标 / 名字 / 版本 / 介绍 / 下载 + GitHub） */
+document.addEventListener('DOMContentLoaded',function(){
+  var host=document.getElementById('works-list');if(!host){return;}
+  var ex=window.NIBIRU_EXHIBITS||{};
+  function el(t,c,txt){var e=document.createElement(t);if(c){e.className=c;}if(txt){e.textContent=txt;}return e;}
+  function btn(txt,href,ghost){var a=el('a','btn'+(ghost?' btn--ghost':''),txt);a.href=href;a.target='_blank';a.rel='noopener';return a;}
+  Object.keys(ex).forEach(function(k){var e=ex[k];if(!e||!e.title||e.title==='作品名'){return;}
+    var c=el('article','wk');
+    if(e.image){var im=el('img','wk-icon');im.src=e.image;im.alt=e.title;im.loading='lazy';c.appendChild(im);}
+    var h=el('div','wk-head');h.appendChild(el('h3','wk-title',e.title));
+    if(e.version){h.appendChild(el('span','wk-ver',e.version));}
+    if(e.note){h.appendChild(el('span','wk-note',e.note));}
+    c.appendChild(h);
+    if(e.desc){c.appendChild(el('p','wk-desc',e.desc));}
+    var act=el('div','wk-act');
+    if(e.download){act.appendChild(btn('下载 APK',e.download));}
+    if(e.link){act.appendChild(btn('GitHub',e.link,!!e.download));}
+    if(!e.link&&e.lock){var g=el('button','btn','在我的空间里打开');g.type='button';g.addEventListener('click',function(){var o=document.getElementById('library-open');if(o){o.click();}});act.appendChild(g);}
+    if(act.childNodes.length){c.appendChild(act);}
+    host.appendChild(c);
+  });
 });
 
 /* 三态主题：跟随系统 / 浅色 / 深色，选择记入本地存储，默认跟随系统 */

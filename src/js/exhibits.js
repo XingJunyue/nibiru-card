@@ -28,28 +28,29 @@
        title  作品名        desc  一两句介绍        link  可选，点作品直达的链接
        note   可选，标题下方的小字备注
        lock   可选，密码锁：链接用密钥加密后存这里，输入正确密钥才能直达（让 Hark 帮你生成）
+       version 可选，版本号（首页卡片上显示）   download 可选，安装包直链（首页卡片「下载」按钮）
        model  可选，填 'glass-cube' 就在书架上做成液态玻璃 3D 方块；不填就是一块平面展板
    · 没填的格子在全息窗口里显示「展位待布置」。
 */
 window.NIBIRU_EXHIBITS = {
   /* 正中间那一格（J 列第 3 格）：Folia 播放器，书架上是液态玻璃 3D 方块，点一下直达 */
-  'J3': { title: 'Folia 播放器', desc: '一个动态歌词播放器，支持 AI 主题生成。', note: '非原创 · 私人部署版', image: 'assets/works/folia.png?v1', model: 'glass-cube',
+  'J3': { title: 'Folia 播放器', desc: '一个动态歌词播放器，支持 AI 主题生成。', note: '非原创 · 私人部署版', version: '私人版', image: 'assets/works/folia.png?v1', model: 'glass-cube',
           lock: {"salt":"6szp4ZUV8hJpAhV4NEnC8A==","iv":"gnuauT/cdwHKehfk","ct":"WMdMsgqYUO0ml5Vj59mS/qnn9OrFxLkLO+lc5bJbxAkyHlKcc0GCfMeJs0P3DEw+DnNaIhI5ZWU=","iter":60000} },
 
   /* J3 右边一格（K 列第 3 格）：留白，同样是液态玻璃方块，点一下直达 GitHub 仓库（不设密钥） */
   'K3': { title: '留白', desc: '一个温柔的屏幕时间守护：给刷个不停的应用设每日限额，到点就停；还有番茄钟、白噪音和睡前锁定。', note: '安卓应用 · 开源', image: 'assets/works/liubai.png?v1', model: 'glass-cube',
-          link: 'https://github.com/XingJunyue/liubai' },
+          link: 'https://github.com/XingJunyue/liubai', version: '1.126', download: 'https://github.com/XingJunyue/liubai/releases/download/build-126/liubai-1.126.apk' },
 
   /* K3 右边一格（L 列第 3 格）：知时，液态玻璃方块，点一下直达 GitHub 仓库（不设密钥） */
   'L3': { title: '知时', desc: '一个好看的课程表：一键导入教务课表，桌面小部件、待办提醒，十八套水墨皮肤，深浅色都有。', note: '安卓应用 · 开源', image: 'assets/works/zhishi.png?v1', model: 'glass-cube',
-          link: 'https://github.com/XingJunyue/zhishi' },
+          link: 'https://github.com/XingJunyue/zhishi', version: '1.43', download: 'https://github.com/XingJunyue/zhishi/releases/download/build-43/zhishi-1.43.apk' },
 
   /* L3 右边一格（M 列第 3 格）：知时 AI Next，液态玻璃方块，点一下直达 GitHub 仓库 */
   'M3': { title: '知时 AI Next', desc: '知时 AI 的界面重做版：暖白底、液态玻璃面板和胶囊导航；AI 助手改成象牙纸风格，改动可逐项撤销，语音输入支持高精度识别。', note: '安卓应用 · 开源', image: 'assets/works/zhishi-ai-next.png?v1', model: 'glass-cube',
-          link: 'https://github.com/XingJunyue/zhishi-ai-next' },
+          link: 'https://github.com/XingJunyue/zhishi-ai-next', version: 'Next 39', download: 'https://github.com/XingJunyue/zhishi-ai-next/releases/download/next-39/zhishi-ai-next-39.apk' },
 
   /* M3 右边一格（N 列第 3 格）：错题本，液态玻璃方块（仓库私有，暂不放链接） */
-  'N3': { title: '错题本', desc: '拍照录错题，裁剪、标错因，一题多图；FSRS 间隔复习、弱点分析和考前模式，助手一步步讲题，云端同步。', note: '安卓应用', image: 'assets/works/cuotiben.png?v1', model: 'glass-cube' },
+  'N3': { title: '错题本', desc: '拍照录错题，裁剪、标错因，一题多图；FSRS 间隔复习、弱点分析和考前模式，助手一步步讲题，云端同步。', note: '安卓应用', image: 'assets/works/cuotiben.png?v1', model: 'glass-cube', version: '0.5.3' },
 
   /* 示例（把下面这行移到注释外面即生效）：
   'H1': { title: '作品名', desc: '一句话介绍', image: 'assets/works/h1.webp', link: 'https://example.com' },
