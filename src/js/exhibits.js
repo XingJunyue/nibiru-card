@@ -52,17 +52,17 @@ window.NIBIRU_EXHIBITS = {
   'N3': { title: '错题本', desc: '拍照录错题，裁剪、标错因，一题多图；FSRS 间隔复习、弱点分析和考前模式，助手一步步讲题，云端同步。', note: '安卓应用', image: 'assets/works/cuotiben.png?v1', model: 'glass-cube', version: '0.5.3' },
 
   /* 示例（把下面这行移到注释外面即生效）：
-  'H1': { title: '作品名', desc: '一句话介绍', image: 'assets/works/h1.webp', link: 'https://example.com' },
+  'H1': { title: '作品名', desc: '一句话介绍', image: 'assets/works/h1.webp?v2', link: 'https://example.com' },
   */
 };
 
 /* 首页「作品展示」轮播的截图（放在 assets/shots/ 里，竖屏手机截图），按顺序显示 */
 window.NIBIRU_SHOTS = [
-  { src: 'assets/shots/zhishi-1.webp', app: '知时', cap: '我的 · 水墨皮肤' },
-  { src: 'assets/shots/zhishi-2.webp', app: '知时', cap: '日历' },
-  { src: 'assets/shots/next-1.webp',   app: '知时 AI Next', cap: '待办' },
-  { src: 'assets/shots/next-2.webp',   app: '知时 AI Next', cap: 'AI 助手' },
-  { src: 'assets/shots/liubai-1.webp', app: '留白', cap: '今日额度' },
-  { src: 'assets/shots/cuotiben-1.webp', app: '错题本', cap: '首页' },
-  { src: 'assets/shots/folia-1.webp',  app: 'Folia 播放器', cap: '动态歌词' }
+  { src: 'assets/shots/zhishi-1.webp?v2', app: '知时', cap: '我的 · 水墨皮肤' },
+  { src: 'assets/shots/zhishi-2.webp?v2', app: '知时', cap: '日历' },
+  { src: 'assets/shots/next-1.webp?v2',   app: '知时 AI Next', cap: '待办' },
+  { src: 'assets/shots/next-2.webp?v2',   app: '知时 AI Next', cap: 'AI 助手' },
+  { src: 'assets/shots/liubai-1.webp?v2', app: '留白', cap: '今日额度' },
+  { src: 'assets/shots/cuotiben-1.webp?v2', app: '错题本', cap: '首页' },
+  { src: 'assets/shots/folia-1.webp?v2',  app: 'Folia 播放器', cap: '动态歌词' }
 ];
