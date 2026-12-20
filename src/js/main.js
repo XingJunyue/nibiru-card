@@ -72,6 +72,50 @@
   apply();
 })();
 
+/* 作品展示轮播：拖动浏览 · 点击放大 · 自动轮播（交互后暂停 6 秒） */
+document.addEventListener('DOMContentLoaded',function(){
+  var box=document.getElementById('shots'),list=window.NIBIRU_SHOTS||[];
+  if(!box||!list.length){return;}
+  var lb=document.createElement('div');lb.className='shot-box';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');
+  var lbImg=document.createElement('img'),lbCap=document.createElement('p'),lbWrap=document.createElement('div');
+  lbWrap.appendChild(lbImg);lbWrap.appendChild(lbCap);lb.appendChild(lbWrap);document.body.appendChild(lb);
+  function closeLb(){lb.classList.remove('open');}
+  lb.addEventListener('click',closeLb);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeLb();}});
+  var items=list.map(function(it){
+    var f=document.createElement('figure');f.className='shot';f.setAttribute('role','listitem');f.tabIndex=0;
+    var im=document.createElement('img');im.src=it.src;im.alt=it.app+' · '+it.cap;im.loading='lazy';im.draggable=false;
+    var fc=document.createElement('figcaption');fc.textContent=it.app;var sp=document.createElement('span');sp.textContent=it.cap;fc.appendChild(sp);
+    f.appendChild(im);f.appendChild(fc);box.appendChild(f);
+    function open(){lbImg.src=it.src;lbImg.alt=im.alt;lbCap.textContent=it.app+' · '+it.cap;lb.classList.add('open');}
+    f.addEventListener('click',function(){if(!moved){open();}});
+    f.addEventListener('keydown',function(e){if(e.key==='Enter'){open();}});
+    return f;
+  });
+  /* 鼠标拖动（触屏用原生滑动） */
+  var down=false,sx=0,sl=0,moved=false;
+  box.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'){return;}down=true;moved=false;sx=e.clientX;sl=box.scrollLeft;pause();});
+  window.addEventListener('pointermove',function(e){if(!down){return;}var dx=e.clientX-sx;if(Math.abs(dx)>4){moved=true;box.classList.add('is-drag');}box.scrollLeft=sl-dx;});
+  window.addEventListener('pointerup',function(){if(!down){return;}down=false;box.classList.remove('is-drag');setTimeout(function(){moved=false;},50);});
+  box.addEventListener('touchstart',pause,{passive:true});
+  box.addEventListener('wheel',pause,{passive:true});
+  /* 高亮居中的一张 */
+  function current(){var c=box.scrollLeft+box.clientWidth/2,best=0,bd=1e9;
+    items.forEach(function(f,i){var m=f.offsetLeft+f.offsetWidth/2,d=Math.abs(m-c);if(d<bd){bd=d;best=i;}});return best;}
+  var raf=0;box.addEventListener('scroll',function(){if(raf){return;}raf=requestAnimationFrame(function(){raf=0;var k=current();items.forEach(function(f,i){f.classList.toggle('on',i===k);});});},{passive:true});
+  items[0].classList.add('on');
+  /* 自动轮播 */
+  var rmq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  var hold=0,vis=false;
+  function pause(){hold=Date.now()+6000;}
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){vis=es[0].isIntersecting;}).observe(box);}else{vis=true;}
+  if(!(rmq&&rmq.matches)){setInterval(function(){
+    if(!vis||down||Date.now()<hold||lb.classList.contains('open')||document.hidden){return;}
+    var n=(current()+1)%items.length,f=items[n];
+    box.scrollTo({left:f.offsetLeft+f.offsetWidth/2-box.clientWidth/2,behavior:'smooth'});
+  },3000);}
+});
+
 /* 作品卡片：读 exhibits.js 的展品表，紧凑列表（图标 / 名字 / 版本 / 介绍 / 下载 + GitHub） */
 document.addEventListener('DOMContentLoaded',function(){
   var host=document.getElementById('works-list');if(!host){return;}

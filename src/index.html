@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7h","three/addons/":"./js/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/ui-kit.css?v7h">
+<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v7i","three/addons/":"./js/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="css/ui-kit.css?v7i">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -213,6 +213,21 @@ html[data-follow="on"] .card:hover::before, html[data-follow="on"] .contact-item
 .stage-num{font-variant-numeric:tabular-nums}
 .sec-kicker{margin:0 0 6px;color:var(--fg2);font-size:12px;line-height:16px;letter-spacing:.14em;font-variant-numeric:tabular-nums}
 .works .sec-title{margin-bottom:16px}
+.sec-sub{margin:-8px 0 16px;color:var(--fg2);font-size:12px;line-height:16px;letter-spacing:.06em}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding:8px 16px 20px;scrollbar-width:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.shots::-webkit-scrollbar{display:none}
+.shots.is-drag{cursor:grabbing;scroll-snap-type:none}
+.shot{flex:0 0 clamp(170px,46vw,230px);scroll-snap-align:center;margin:0;text-align:center}
+.shot img{display:block;width:100%;aspect-ratio:540/1140;object-fit:cover;object-position:top;border-radius:22px;
+  border:1px solid var(--glass-surface-edge);box-shadow:0 14px 34px rgba(0,0,0,.22);background:var(--card2);
+  transition:transform .4s var(--ease);pointer-events:none}
+.shot.on img{transform:translateY(-4px) scale(1.02)}
+.shot figcaption{margin-top:10px;font-size:13px;line-height:18px;font-weight:600}
+.shot figcaption span{display:block;color:var(--fg2);font-weight:400;font-size:12px}
+.shot-box{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:24px}
+.shot-box.open{display:grid}
+.shot-box img{max-width:min(92vw,460px);max-height:86vh;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.shot-box p{margin:12px 0 0;color:#fff;text-align:center;font-size:14px}
 .works-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .wk{display:grid;grid-template-columns:64px 1fr;gap:4px 14px;align-items:start;padding:14px;border-radius:20px;
   background-color:var(--glass-surface);border:1px solid var(--glass-surface-edge);box-shadow:var(--glass-lit);
@@ -378,11 +393,17 @@ dialog{
   </section>
   <section class="sec works" aria-labelledby="works-title">
     <p class="sec-kicker">01 / WORKS</p>
-    <h2 class="sec-title t-heading-5" id="works-title">作品</h2>
+    <h2 class="sec-title t-heading-5" id="works-title">作品展示</h2>
+    <p class="sec-sub">拖动浏览 · 点击放大 · 自动轮播</p>
+    <div class="shots" id="shots" role="list" aria-label="作品截图"></div>
+  </section>
+  <section class="sec works" aria-labelledby="dl-title">
+    <p class="sec-kicker">02 / DOWNLOAD</p>
+    <h2 class="sec-title t-heading-5" id="dl-title">应用下载</h2>
     <div class="works-list" id="works-list"></div>
   </section>
   <section class="sec" aria-labelledby="space-title">
-    <p class="sec-kicker">02 / SPACE</p>
+    <p class="sec-kicker">03 / SPACE</p>
     <h2 class="sec-title t-heading-5" id="space-title">我的空间</h2>
     <button class="btn" id="library-open" type="button">进入我的空间</button>
   </section>
@@ -423,7 +444,7 @@ dialog{
 
 <div class="contact-panel" id="cp-wechat" role="dialog" aria-modal="true" aria-label="抖音" aria-hidden="true" inert>
   <div class="cp-head"><span>抖音</span><button class="btn btn--sm btn--ghost" type="button" data-cp-close>关闭</button></div>
-  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7h"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
+  <div class="cd-qr"><img class="qr-img" alt="抖音二维码" src="assets/douyin-qr.png?v7i"><span class="t-caption-5">抖音号 29242016772 · 扫码关注</span></div>
 </div>
 </aside>
 
@@ -564,11 +585,11 @@ dialog{
 <div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
-<script src="js/main.js?v7h"></script>
-<script src="js/exhibits.js?v7h" defer></script>
-<script src="js/holo-liquid.js?v7h" defer></script>
+<script src="js/main.js?v7i"></script>
+<script src="js/exhibits.js?v7i" defer></script>
+<script src="js/holo-liquid.js?v7i" defer></script>
 
-<script src="js/lib3d.js?v7h" defer></script>
+<script src="js/lib3d.js?v7i" defer></script>
 <script>/* v5r PWA 自动更新：加载时 / 回到前台 / 每 30 分钟检查新版 SW；新 SW 接管后自动刷新一次（防循环）；
    全息窗口、设置面板、密钥输入框或 3D 展台打开时先不刷新，等关掉再刷 */
 (function(){if(!("serviceWorker" in navigator)){return;}
