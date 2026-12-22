@@ -4,10 +4,10 @@
   实拍素材（Pexels License：可免费用于个人与商业项目，无需署名，无水印）：
   · 海面：Glenn Langhorst — “Waves in Sea Under Moody Sky at Sunset”
     https://www.pexels.com/video/waves-in-sea-under-moody-sky-at-sunset-9831829/
-  · 水下：JUN HO LEE — “Mesmerizing Underwater Ocean Scene with Sunrays”
-    https://www.pexels.com/video/mesmerizing-underwater-ocean-scene-with-sunrays-34319167/
+  · 水下：James Cheney — “Underwater Footage Of Rising Bubbles”
+    https://www.pexels.com/video/underwater-footage-of-rising-bubbles-2632737/
   两段视频均截取、缩放到 1080p H.264（Main / yuv420p / faststart），并做首尾交叉淡化以便无缝循环；
-  海报图为同一视频帧。详见同目录 CREDITS.md。
+  水下素材经曲线调色为「日落余光照进水里」的暖金→墨蓝，衔接海面日落色调；海报图为同一视频帧。详见同目录 CREDITS.md。
 -->
 <html lang="zh-CN">
 <head>
@@ -70,8 +70,8 @@
       backface-visibility: hidden;
       will-change: opacity, transform, filter;
     }
-    .clip--surface { z-index: 1; visibility: visible; opacity: 1; }
-    .clip--under { z-index: 2; }
+    .clip--surface { z-index: 1; visibility: visible; opacity: 1; transform-origin: 50% 56%; }
+    .clip--under { z-index: 2; transform-origin: 50% 50%; }
 
     .clip-media {
       position: absolute;
@@ -113,6 +113,18 @@
         linear-gradient(97deg, rgba(3, 22, 40, 0.54) 0%, rgba(3, 22, 40, 0.36) 27%, rgba(3, 22, 40, 0.11) 49%, rgba(3, 22, 40, 0) 66%);
     }
 
+    /* Surface "wetness": teal wash rising from below as the camera dips into the waves. */
+    #surface-wet {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(to top, rgba(5, 52, 70, 0.72) 0%, rgba(6, 58, 78, 0.38) 30%, rgba(8, 62, 80, 0.1) 56%, rgba(8, 62, 80, 0) 74%);
+      will-change: opacity;
+    }
+
     /* Abyssal gradient that deepens over the underwater footage. */
     #depth-veil {
       position: absolute;
@@ -124,52 +136,80 @@
       will-change: opacity;
     }
 
-    /* Floating light motes in the water column. */
-    #motes {
+    /* Subsurface bridge: last amber light of the sunset scattering through the top of the water. */
+    #bridge-veil {
       position: absolute;
       inset: 0;
       z-index: 4;
-      width: 100%;
-      height: 100%;
       opacity: 0;
       pointer-events: none;
+      background:
+        radial-gradient(128% 82% at 50% -6%, rgba(255, 198, 128, 0.5) 0%, rgba(255, 172, 104, 0.26) 24%, rgba(112, 172, 170, 0.08) 52%, rgba(20, 80, 110, 0) 72%),
+        linear-gradient(180deg, rgba(255, 184, 116, 0.24) 0%, rgba(152, 192, 176, 0.1) 26%, rgba(40, 110, 135, 0) 58%);
+      will-change: opacity;
     }
 
-    /* Optical meniscus: soft caustic bloom + a waterline band crossing the viewport. */
-    #entry-veil {
+    /* Dark-teal submersion vignette closing in while the camera passes the wave crest. */
+    #submerge-vignette {
       position: absolute;
       inset: 0;
       z-index: 5;
       opacity: 0;
       pointer-events: none;
       background:
-        radial-gradient(118% 84% at 50% 47%, rgba(214, 244, 255, 0.36) 0%, rgba(122, 200, 228, 0.17) 40%, rgba(8, 44, 72, 0.16) 100%);
-      -webkit-backdrop-filter: blur(0px);
-      backdrop-filter: blur(0px);
+        radial-gradient(118% 96% at 50% 46%, rgba(4, 32, 46, 0) 28%, rgba(4, 44, 62, 0.5) 68%, rgba(2, 24, 38, 0.95) 100%),
+        linear-gradient(180deg, rgba(6, 40, 58, 0) 44%, rgba(5, 48, 66, 0.46) 100%);
+      will-change: opacity;
     }
-    #meniscus {
+
+    /* Floating light motes in the water column. */
+    #motes {
       position: absolute;
-      left: -6%;
-      right: -6%;
-      top: 0;
-      height: 24vh;
+      inset: 0;
       z-index: 6;
+      width: 100%;
+      height: 100%;
       opacity: 0;
       pointer-events: none;
-      will-change: transform, opacity;
-      background: linear-gradient(180deg,
-        rgba(7, 40, 64, 0) 0%,
-        rgba(12, 64, 94, 0.32) 35%,
-        rgba(226, 248, 255, 0.7) 50%,
-        rgba(118, 198, 226, 0.34) 59%,
-        rgba(5, 34, 56, 0) 100%);
-      -webkit-filter: blur(9px);
-      filter: blur(9px);
     }
+
+    /* Lens blur band riding the waterline (backdrop-filter, feathered top/bottom by a mask). */
+    #entry-blur {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 30vh;
+      z-index: 7;
+      opacity: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+        rgba(255, 228, 186, 0) 0%,
+        rgba(255, 224, 176, 0.14) 44%,
+        rgba(255, 244, 222, 0.24) 54%,
+        rgba(176, 224, 236, 0.12) 66%,
+        rgba(60, 150, 180, 0) 100%);
+      -webkit-backdrop-filter: blur(0px) saturate(1.06);
+      backdrop-filter: blur(0px) saturate(1.06);
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+      will-change: transform, opacity;
+    }
+
+    /* Animated caustic waterline: wave crest, refracted ripples and rising micro-bubbles. */
+    #waterline {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
     #vignette {
       position: absolute;
       inset: 0;
-      z-index: 7;
+      z-index: 9;
       pointer-events: none;
       background: radial-gradient(120% 92% at 50% 42%, rgba(0, 0, 0, 0) 56%, rgba(3, 16, 30, 0.3) 100%);
     }
@@ -699,8 +739,9 @@
         <source src="assets/media/surface.mp4" type="video/mp4" />
       </video>
       <div class="clip-grade" id="surface-grade"></div>
+      <div class="clip-grade" id="surface-wet"></div>
     </figure>
-    <!-- Real footage · underwater (sunbeams through the surface) -->
+    <!-- Real footage · underwater (sunset-lit sunbeams, bubbles, ripples overhead) -->
     <figure class="clip clip--under" id="clip-under">
       <img class="clip-media clip-poster" src="assets/media/under-poster.jpg" alt="" width="1920" height="1080" decoding="async" loading="lazy" />
       <video class="clip-media clip-video" id="vid-under" muted loop playsinline preload="none" poster="assets/media/under-poster.jpg" disablepictureinpicture disableremoteplayback tabindex="-1">
@@ -709,9 +750,11 @@
       <div class="clip-grade" id="under-grade"></div>
     </figure>
     <div id="depth-veil"></div>
+    <div id="bridge-veil"></div>
+    <div id="submerge-vignette"></div>
     <canvas id="motes"></canvas>
-    <div id="entry-veil"></div>
-    <div id="meniscus"></div>
+    <div id="entry-blur"></div>
+    <canvas id="waterline"></canvas>
     <div id="vignette"></div>
   </div>
 
@@ -967,8 +1010,11 @@
       var root = document.documentElement;
       var heroEl = document.getElementById("hero");
       var depthReadout = document.getElementById("depth-readout");
-      var entryVeil = document.getElementById("entry-veil");
-      var meniscus = document.getElementById("meniscus");
+      var bridgeVeil = document.getElementById("bridge-veil");
+      var submergeVignette = document.getElementById("submerge-vignette");
+      var entryBlur = document.getElementById("entry-blur");
+      var waterlineCanvas = document.getElementById("waterline");
+      var surfaceWet = document.getElementById("surface-wet");
       var depthVeil = document.getElementById("depth-veil");
       var motesCanvas = document.getElementById("motes");
       var scrollHint = document.getElementById("scroll-hint");
@@ -984,9 +1030,11 @@
       var vidUnder = document.getElementById("vid-under");
 
       // Scroll timeline anchors (fraction of total scroll progress)
-      var ENTRY_START = 0.200;   // waterline reached
-      var ENTRY_MID = 0.250;     // optical meniscus crossing
-      var ENTRY_END = 0.300;     // fully underwater
+      var DIVE_A = 0.120;        // camera begins to dip toward the waves
+      var DIVE_B = 0.260;        // crest of the plunge (surface scale 1.28, y -14vh)
+      var WAVE_A = 0.180;        // waterline enters from the bottom edge
+      var WAVE_B = 0.300;        // lens fully beneath the surface
+      var DEPTH_START = 0.200;   // depth readout begins
       var DEEP_START = 0.430;    // abyssal gradient begins to close in
       var DEEP_FULL = 0.600;     // deep ocean fully veiled (before the first app cards settle)
       var HERO_FADE_A = 0.44;
@@ -1005,8 +1053,8 @@
         return k * k * (3 - 2 * k);
       }
       function depthAt(p) {
-        if (p <= ENTRY_START) return 0;
-        var k = clamp((p - ENTRY_START) / (1 - ENTRY_START), 0, 1);
+        if (p <= DEPTH_START) return 0;
+        var k = clamp((p - DEPTH_START) / (1 - DEPTH_START), 0, 1);
         return -MAX_METERS * Math.pow(k, 1.35);
       }
       function seeded(seed) {
@@ -1186,71 +1234,258 @@
       }
 
       // ---------------------------------------------------------------------
-      //  Scroll-linked backdrop: parallax, water entry, abyssal veil, chrome
+      //  Water-entry waterline: shared wave profile + canvas caustics/bubbles
+      // ---------------------------------------------------------------------
+      var WAVE_N = 32;
+      var wlCtx = null;
+      var wlW = 0, wlH = 0, wlCleared = true;
+      var entryState = { wAlpha: 0, lineY: 0, amp: 0 };
+      var bubbles = [];
+      (function initWaterline() {
+        try { wlCtx = waterlineCanvas.getContext("2d"); } catch (_) { wlCtx = null; }
+        var rnd = seeded(0x5ea5ea);
+        for (var i = 0; i < 58; i++) {
+          bubbles.push({
+            x: rnd(),
+            depth: rnd() * 0.34,
+            r: 0.7 + rnd() * 2.6,
+            vy: 0.035 + rnd() * 0.085,
+            ph: rnd() * Math.PI * 2,
+            wob: 0.004 + rnd() * 0.008,
+            ws: 0.6 + rnd() * 1.6
+          });
+        }
+        if (!wlCtx) return;
+        function sizeWaterline() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          wlW = Math.max(1, window.innerWidth);
+          wlH = Math.max(1, window.innerHeight);
+          waterlineCanvas.width = Math.round(wlW * dpr);
+          waterlineCanvas.height = Math.round(wlH * dpr);
+          wlCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        sizeWaterline();
+        window.addEventListener("resize", sizeWaterline);
+      })();
+
+      // The crest line y(x) is shared by the underwater clip-path wipe and the
+      // painted meniscus, so the CSS edge and the canvas light line up exactly.
+      function waveOffset(xf, amp, t) {
+        return amp * (
+          0.52 * Math.sin(xf * 18.8496 + t * 0.95) +
+          0.30 * Math.sin(xf * 28.2743 - t * 1.35 + 1.7) +
+          0.18 * Math.sin(xf * 47.1239 + t * 2.05 + 0.5)
+        );
+      }
+
+      function drawWaterline(t, dt) {
+        if (!wlCtx) return;
+        var a = entryState.wAlpha;
+        if (a <= 0.012) {
+          if (!wlCleared) { wlCtx.clearRect(0, 0, wlW, wlH); wlCleared = true; }
+          return;
+        }
+        wlCleared = false;
+        var ctx = wlCtx, W = wlW, H = wlH;
+        var lineY = entryState.lineY, amp = entryState.amp;
+        var i, xf;
+        ctx.clearRect(0, 0, W, H);
+
+        // 1) The glowing water face just under the crest (warm gold -> teal -> transparent)
+        var bandH = Math.min(H * 0.30, 250);
+        var g = ctx.createLinearGradient(0, lineY - amp, 0, lineY + bandH);
+        g.addColorStop(0.00, "rgba(255, 226, 178, " + (0.52 * a).toFixed(3) + ")");
+        g.addColorStop(0.10, "rgba(196, 228, 220, " + (0.30 * a).toFixed(3) + ")");
+        g.addColorStop(0.32, "rgba(72, 162, 182, " + (0.16 * a).toFixed(3) + ")");
+        g.addColorStop(0.70, "rgba(20, 80, 110, " + (0.05 * a).toFixed(3) + ")");
+        g.addColorStop(1.00, "rgba(8, 44, 70, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, lineY + bandH);
+        for (i = 0; i < WAVE_N; i++) {
+          xf = i / (WAVE_N - 1);
+          ctx.lineTo(xf * W, lineY + waveOffset(xf, amp, t));
+        }
+        ctx.lineTo(W, lineY + bandH);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2) Crest ribbons: wide warm halo -> bright core
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        var passes = [
+          [Math.max(20, H * 0.03), "rgba(255, 212, 148, " + (0.10 * a).toFixed(3) + ")"],
+          [Math.max(10, H * 0.014), "rgba(255, 232, 194, " + (0.22 * a).toFixed(3) + ")"],
+          [4.2, "rgba(255, 246, 226, " + (0.62 * a).toFixed(3) + ")"],
+          [1.6, "rgba(255, 255, 255, " + (0.86 * a).toFixed(3) + ")"]
+        ];
+        for (var pI = 0; pI < passes.length; pI++) {
+          ctx.beginPath();
+          for (i = 0; i < WAVE_N; i++) {
+            xf = i / (WAVE_N - 1);
+            var yy = lineY + waveOffset(xf, amp, t);
+            if (i === 0) ctx.moveTo(xf * W, yy); else ctx.lineTo(xf * W, yy);
+          }
+          ctx.lineWidth = passes[pI][0];
+          ctx.strokeStyle = passes[pI][1];
+          ctx.stroke();
+        }
+
+        // 3) Refracted ripple lines beneath the crest, fading with depth
+        for (var k = 0; k < 3; k++) {
+          var off = (9 + k * 17) * (H / 800) + amp * 0.35;
+          ctx.beginPath();
+          for (i = 0; i < WAVE_N; i++) {
+            xf = i / (WAVE_N - 1);
+            var yr = lineY + waveOffset(xf, amp * (1 + 0.14 * k), t + k * 0.7) + off;
+            if (i === 0) ctx.moveTo(xf * W, yr); else ctx.lineTo(xf * W, yr);
+          }
+          ctx.lineWidth = 2.4 - k * 0.55;
+          ctx.strokeStyle = "rgba(176, 230, 238, " + ((0.26 - k * 0.07) * a).toFixed(3) + ")";
+          ctx.stroke();
+        }
+
+        // 4) Shimmering caustic glints riding the crest
+        var G = 13;
+        for (var c = 0; c < G; c++) {
+          var gx = (c + 0.5) / G;
+          var pulse = Math.sin(gx * 37 + t * 1.5) * Math.sin(gx * 23 - t * 1.1 + 1.3);
+          var glow = Math.max(0, pulse);
+          glow = glow * glow * glow;
+          if (glow < 0.03) continue;
+          var cx = gx * W;
+          var cy = lineY + waveOffset(gx, amp, t) + 5;
+          var rr = 20 + 44 * glow;
+          var rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+          rg.addColorStop(0, "rgba(255, 244, 216, " + (0.5 * glow * a).toFixed(3) + ")");
+          rg.addColorStop(0.4, "rgba(255, 220, 170, " + (0.2 * glow * a).toFixed(3) + ")");
+          rg.addColorStop(1, "rgba(255, 200, 140, 0)");
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5) Rising micro-bubbles breaking off the crest
+        for (var b = 0; b < bubbles.length; b++) {
+          var bb = bubbles[b];
+          bb.depth -= bb.vy * dt;
+          if (bb.depth < -0.02) { bb.depth += 0.36; bb.x = (bb.x + 0.37) % 1; }
+          var bx = (((bb.x + Math.sin(t * bb.ws + bb.ph) * bb.wob) % 1) + 1) % 1 * W;
+          var by = lineY + waveOffset(bb.x, amp, t) + bb.depth * H;
+          if (by < -24 || by > H + 24) continue;
+          var fadeD = clamp(1 - bb.depth / 0.36, 0, 1);
+          var ba = (0.2 + 0.6 * fadeD) * a;
+          ctx.beginPath();
+          ctx.arc(bx, by, bb.r, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(214, 242, 255, " + (ba * 0.8).toFixed(3) + ")";
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(bx - bb.r * 0.3, by - bb.r * 0.32, Math.max(0.5, bb.r * 0.28), 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 252, 244, " + (ba * 0.9).toFixed(3) + ")";
+          ctx.fill();
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      //  Scroll-linked backdrop: plunge, waterline wipe, colour bridge, deep veil
       // ---------------------------------------------------------------------
       var viewportH = Math.max(1, window.innerHeight);
       window.addEventListener("resize", function () {
         viewportH = Math.max(1, window.innerHeight);
       });
 
-      function updateBackdrop(p) {
+      function updateBackdrop(p, t) {
         if (reduceMotion) {
-          // Still posters only: simple two-state swap, no parallax, blur or motes.
-          var showUnder = p >= ENTRY_MID;
+          // Still posters only: simple two-state swap, no parallax, wipe or motes.
+          var showUnder = p >= 0.25;
           clipSurface.style.opacity = showUnder ? "0" : "1";
           clipSurface.style.visibility = showUnder ? "hidden" : "visible";
+          clipSurface.style.transform = "";
+          clipSurface.style.filter = "";
           clipUnder.style.opacity = showUnder ? "1" : "0";
           clipUnder.style.visibility = showUnder ? "visible" : "hidden";
+          clipUnder.style.clipPath = "none";
+          clipUnder.style.webkitClipPath = "none";
+          clipUnder.style.transform = "";
           depthVeil.style.opacity = (smoothstep(DEEP_START, DEEP_FULL, p) * 0.93).toFixed(3);
-          enterVeilUpdate(0);
+          bridgeVeil.style.opacity = "0";
+          submergeVignette.style.opacity = "0";
+          entryBlur.style.opacity = "0";
+          surfaceWet.style.opacity = "0";
+          entryState.wAlpha = 0;
           return;
         }
-        // Surface clip: slow push-in across the surface, then sink, blur and dissolve.
-        var kS = smoothstep(0, ENTRY_START, p);
-        var e = smoothstep(ENTRY_START, ENTRY_END, p);
-        var sScale = 1.035 + 0.05 * kS + 0.22 * e;
-        var sY = -(1.0 * kS + 4.5 * e);
-        var sBlur = 6.5 * e;
-        var sOp = 1 - smoothstep(0.212, 0.292, p);
-        clipSurface.style.transform = "translate3d(0," + sY.toFixed(2) + "%," + "0) scale(" + sScale.toFixed(4) + ")";
+
+        // ---- 1. Surface: slow drift, then the camera dips into the waves (12% -> 26%)
+        var kD = clamp((p - DIVE_A) / (DIVE_B - DIVE_A), 0, 1);
+        var dive = Math.pow(kD, 1.35);
+        var drift = smoothstep(0, DIVE_A, p);
+        var sScale = 1.0 + 0.035 * drift + 0.245 * dive;
+        var sYvh = -14 * dive;
+        var sBlur = 2.6 * kD * kD;
+        var sOp = 1 - smoothstep(WAVE_B - 0.012, WAVE_B, p);
+        clipSurface.style.transform = "translate3d(0," + sYvh.toFixed(2) + "vh,0) scale(" + sScale.toFixed(4) + ")";
         clipSurface.style.filter = sBlur > 0.08 ? "blur(" + sBlur.toFixed(2) + "px)" : "";
         clipSurface.style.opacity = sOp.toFixed(3);
         clipSurface.style.visibility = sOp < 0.012 ? "hidden" : "visible";
+        surfaceWet.style.opacity = (smoothstep(DIVE_A, 0.24, p) * 0.9).toFixed(3);
 
-        // Underwater clip: arrives zoomed & soft, settles, then drifts as we deepen.
-        var uIn = smoothstep(0.204, ENTRY_END, p);
-        var uDeep = smoothstep(ENTRY_END, 1, p);
-        var uScale = 1.17 - 0.17 * uIn + 0.11 * uDeep;
-        var uY = (1 - uIn) * 3.4 - uDeep * 3.4;
-        var uBlur = (1 - uIn) * 7.0;
-        clipUnder.style.opacity = uIn.toFixed(3);
-        clipUnder.style.visibility = uIn < 0.002 ? "hidden" : "visible";
-        clipUnder.style.transform = "translate3d(0," + uY.toFixed(2) + "%," + "0) scale(" + uScale.toFixed(4) + ")";
-        clipUnder.style.filter = uBlur > 0.08 ? "blur(" + uBlur.toFixed(2) + "px)" : "";
+        // ---- 2. Waterline wipe + underwater entrance (18% -> 30%)
+        var w = clamp((p - WAVE_A) / (WAVE_B - WAVE_A), 0, 1);
+        var wE = Math.pow(w, 1.08);
+        var lineY = viewportH * (1.06 - 1.16 * wE);
+        var amp = clamp(viewportH * 0.017, 7, 20) * (0.55 + 0.45 * Math.sin(Math.PI * w));
+        var wAlpha = smoothstep(0, 0.09, w) * (1 - smoothstep(0.90, 1.0, w));
 
-        // Optical meniscus (bell curve centred on the waterline crossing)
-        var bell = Math.max(0, 1 - Math.abs(p - ENTRY_MID) / 0.056);
-        var bellK = bell * bell * (3 - 2 * bell);
-        var lineK = smoothstep(ENTRY_START - 0.004, ENTRY_END + 0.004, p);
-        var lineY = lerp(viewportH * 1.0, -viewportH * 0.3, lineK);
-        meniscus.style.transform = "translate3d(0," + lineY.toFixed(1) + "px,0)";
-        meniscus.style.opacity = (bellK * 0.85).toFixed(3);
-        enterVeilUpdate(bellK);
+        var uIn = smoothstep(WAVE_A, 0.34, p);
+        var uDeep = smoothstep(0.34, 1, p);
+        var uScale = 1.16 - 0.16 * uIn + 0.07 * uDeep;
+        var uYvh = (1 - uIn) * 2.6 - uDeep * 2.6;
+        var showUnder = w > 0.0005;
+        clipUnder.style.visibility = showUnder ? "visible" : "hidden";
+        clipUnder.style.opacity = showUnder ? "1" : "0";
+        if (w >= 0.9995) {
+          clipUnder.style.webkitClipPath = "none";
+          clipUnder.style.clipPath = "none";
+        } else if (showUnder) {
+          var pts = ["0% 101%"];
+          for (var i = 0; i < WAVE_N; i++) {
+            var xf = i / (WAVE_N - 1);
+            pts.push((xf * 100).toFixed(2) + "% " + (lineY + waveOffset(xf, amp, t)).toFixed(1) + "px");
+          }
+          pts.push("100% 101%");
+          var poly = "polygon(" + pts.join(",") + ")";
+          clipUnder.style.webkitClipPath = poly;
+          clipUnder.style.clipPath = poly;
+        }
+        clipUnder.style.transform = "translate3d(0," + uYvh.toFixed(2) + "vh,0) scale(" + uScale.toFixed(4) + ")";
 
-        // Abyssal gradient deepening over the underwater footage
+        // ---- 3. Colour bridge: warm subsurface glow + dark-teal submersion vignette
+        bridgeVeil.style.opacity = (smoothstep(WAVE_A, 0.235, p) * (1 - smoothstep(WAVE_B, 0.42, p))).toFixed(3);
+        submergeVignette.style.opacity = (smoothstep(DIVE_A, 0.235, p) * (1 - smoothstep(WAVE_B, WAVE_B + 0.09, p))).toFixed(3);
+
+        // ---- 4. Lens blur band riding the waterline
+        var blurPx = 7.0 * Math.pow(Math.sin(Math.PI * w), 1.3);
+        entryBlur.style.transform = "translate3d(0," + (lineY - viewportH * 0.15).toFixed(1) + "px,0)";
+        entryBlur.style.opacity = wAlpha.toFixed(3);
+        var bf = "blur(" + blurPx.toFixed(2) + "px) saturate(1.06)";
+        entryBlur.style.webkitBackdropFilter = bf;
+        entryBlur.style.backdropFilter = bf;
+
+        // ---- 5. Waterline canvas state (painted in drawWaterline)
+        entryState.wAlpha = wAlpha;
+        entryState.lineY = lineY;
+        entryState.amp = amp;
+
+        // ---- 6. Abyssal gradient deepening over the underwater footage
         var deep = smoothstep(DEEP_START, DEEP_FULL, p);
         depthVeil.style.opacity = (deep * 0.93).toFixed(3);
 
         // Motes fade in as we go under, then thin out in the deep
-        motesAlpha = smoothstep(0.235, 0.33, p) * (1 - 0.72 * smoothstep(0.6, 0.84, p));
+        motesAlpha = smoothstep(0.26, 0.35, p) * (1 - 0.72 * smoothstep(0.6, 0.84, p));
         motesCanvas.style.opacity = motesAlpha.toFixed(3);
-      }
-
-      function enterVeilUpdate(bellK) {
-        entryVeil.style.opacity = (bellK * 0.94).toFixed(3);
-        var b = (bellK * 4.2).toFixed(2) + "px";
-        entryVeil.style.webkitBackdropFilter = "blur(" + b + ")";
-        entryVeil.style.backdropFilter = "blur(" + b + ")";
       }
 
       function updateChrome(p) {
@@ -1355,11 +1590,12 @@
         if (!underBooted && p > 0.03) bootUnder();
 
         updateChrome(p);
-        updateBackdrop(p);
+        updateBackdrop(p, t);
         drawMotes(t, dt);
+        drawWaterline(t, dt);
       }
       updateChrome(0);
-      updateBackdrop(0);
+      updateBackdrop(0, 0);
       requestAnimationFrame(animate);
     })();
   </script>
