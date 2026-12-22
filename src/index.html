@@ -2,12 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v8b","three/addons/":"./js/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/tokens.css?v8b">
+<script type="importmap">{"imports":{"three":"./js/vendor/three-bundle.min.js?v9a","three/addons/":"./js/vendor/three/addons/"}}</script>
+<script>/* v9a 动效开关：减少动画时不加 .mo，页面完全静止 */(function(){try{if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.classList.add("mo");}}catch(e){}})();</script>
+<link rel="stylesheet" href="css/tokens.css?v9a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Noto+Serif+SC:wght@400&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/ui-kit.css?v8b">
+<link rel="stylesheet" href="css/ui-kit.css?v9a">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -398,7 +399,8 @@ aside[aria-label="联系方式"]{color:var(--fg);font-family:system-ui,-apple-sy
   .stage-line span,.stage-card{opacity:1;transform:none}
 }
 </style>
-<link rel="stylesheet" href="css/flex-carousel.css?v8b">
+<link rel="stylesheet" href="css/flex-carousel.css?v9a">
+<link rel="stylesheet" href="css/motion.css?v9a">
 </head>
 <body>
 <div class="lake" aria-hidden="true"><canvas id="lake-cv"></canvas></div>
@@ -661,12 +663,14 @@ aside[aria-label="联系方式"]{color:var(--fg);font-family:system-ui,-apple-sy
 <div id="lib3d" role="region" tabindex="0" aria-label="3D 我的空间，WASD 或方向键移动，拖动转头，走到台子前按 E 查看展品，Esc 退出"></div>
 <button class="lib-exit" type="button" id="lib-exit">退出我的空间</button>
 
-<script src="js/main.js?v8b"></script>
-<script src="js/exhibits.js?v8b" defer></script>
-<script src="js/vendor/flex-carousel.js?v8b" defer></script>
-<script src="js/holo-liquid.js?v8b" defer></script>
+<script src="js/main.js?v9a"></script>
+<script src="js/exhibits.js?v9a" defer></script>
+<script src="js/vendor/flex-carousel.js?v9a" defer></script>
+<script src="js/holo-liquid.js?v9a" defer></script>
+<script src="js/motion.js?v9a" defer></script>
+<script src="js/lagoon-silk.js?v9a" defer></script>
 
-<script src="js/lib3d.js?v8b" defer></script>
+<script src="js/lib3d.js?v9a" defer></script>
 <script>/* v5r PWA 自动更新：加载时 / 回到前台 / 每 30 分钟检查新版 SW；新 SW 接管后自动刷新一次（防循环）；
    全息窗口、设置面板、密钥输入框或 3D 展台打开时先不刷新，等关掉再刷 */
 (function(){if(!("serviceWorker" in navigator)){return;}
