@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>来自尼比鲁 · 深海作品集</title>
+  <meta name="description" content="来自尼比鲁的作品分站：五款安卓应用与五部长篇小说，潜入深海的 3D 海洋之旅。" />
+  <meta name="theme-color" content="#031526" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <style>
+    :root {
+      --ink: #f8fafc;
+      --muted: rgba(226, 232, 240, 0.78);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --glass: rgba(6, 20, 38, 0.42);
+      --border: rgba(255, 255, 255, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: #031526;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "PingFang SC", "Noto Sans SC", sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Static gradient fallback — visible before scripts run, or if every canvas fails. */
+    html {
+      background: linear-gradient(180deg, #0e4775 0%, #2a86ab 26%, #0b6b84 44%, #042b44 68%, #020b18 100%);
+      background-attachment: fixed;
+    }
+    body { background: transparent; }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Screen-space foam & caustic transition veil during water entry */
+    #entry-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.72) 0%, rgba(186, 230, 253, 0.45) 32%, rgba(14, 116, 144, 0.25) 68%, transparent 100%);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      mix-blend-mode: screen;
+    }
+
+    #entry-bubbles-svg {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* HUD */
+    .hud-top {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      min-height: 44px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      flex: 0 0 auto;
+    }
+
+    .hud-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dive-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--ink);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dive-btn:active {
+      transform: scale(0.96);
+    }
+
+    .dive-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    /* Depth gauge on right */
+    .depth-rail {
+      position: fixed;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .depth-readout {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #e0f2fe;
+      white-space: nowrap;
+    }
+
+    .depth-track {
+      width: 4px;
+      height: 140px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .depth-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 0%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 55%, #2dd4bf 100%);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    }
+
+    .zone-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(224, 242, 254, 0.85);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+      text-align: right;
+    }
+
+    /* Scroll stages */
+    #scroll-track {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+    }
+
+    .stage {
+      min-height: 115vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 66px calc(48px + env(safe-area-inset-bottom)) 18px;
+    }
+
+    /* Hero: centered and immediately visible on first paint on any phone screen. */
+    .stage-hero {
+      min-height: 94vh;
+      align-items: center;
+      justify-content: center;
+      padding-top: 84px;
+      padding-bottom: calc(48px + env(safe-area-inset-bottom));
+    }
+
+    .stage-card {
+      width: 100%;
+      max-width: 560px;
+      padding: 28px 26px;
+      border-radius: 24px;
+      background: rgba(5, 18, 34, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(28px);
+    }
+
+    .stage-card--wide {
+      max-width: 620px;
+    }
+
+    .stage-hero .stage-card {
+      opacity: 1;
+      transform: translateY(0);
+      background: linear-gradient(180deg, rgba(6, 22, 42, 0.48) 0%, rgba(4, 15, 30, 0.74) 100%);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 7vw, 54px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    h2 {
+      font-size: clamp(24px, 5vw, 34px);
+      line-height: 1.22;
+      font-weight: 750;
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--muted);
+    }
+
+    .hero-actions {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .primary-cta {
+      appearance: none;
+      border: none;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+      color: #041322;
+      font-size: 14px;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      box-shadow: 0 10px 28px rgba(14, 165, 233, 0.35);
+      transition: transform 0.16s ease, filter 0.2s ease;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .ghost-cta {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #f8fafc;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .ghost-cta:active {
+      transform: scale(0.97);
+    }
+
+    .scroll-hint {
+      font-size: 13px;
+      color: rgba(226, 232, 240, 0.78);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* App showcase */
+    .app-list,
+    .book-list {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .app {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .app-icon {
+      flex: 0 0 46px;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(125, 211, 252, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .app-icon--mono {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(45, 212, 191, 0.22));
+      font-size: 21px;
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+
+    .app-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .app-head {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+
+    .app-title {
+      font-size: 15px;
+      font-weight: 750;
+      color: #f8fafc;
+      line-height: 1.3;
+    }
+
+    .app-ver {
+      font-size: 11px;
+      font-weight: 650;
+      color: #7dd3fc;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .app-note {
+      font-size: 11px;
+      color: rgba(224, 242, 254, 0.62);
+    }
+
+    p.app-desc {
+      font-size: 13px;
+      line-height: 1.58;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+
+    .app-actions,
+    .book-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      text-decoration: none;
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .chip--ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #dbeafe;
+    }
+
+    .note-link {
+      display: inline-flex;
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #bae6fd;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(186, 230, 253, 0.35);
+      padding-bottom: 1px;
+    }
+
+    /* Novel showcase */
+    .book {
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .book-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .book-title {
+      font-size: 15px;
+      font-weight: 750;
+      line-height: 1.36;
+      color: #f8fafc;
+    }
+
+    .book-tag {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 650;
+      color: #bae6fd;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.12);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      white-space: nowrap;
+    }
+
+    .book-meta {
+      font-size: 12px;
+      color: #7dd3fc;
+      margin-top: 4px;
+    }
+
+    p.book-desc {
+      font-size: 13px;
+      line-height: 1.58;
+      margin-top: 5px;
+      color: var(--muted);
+    }
+
+    /* Finale */
+    .finale-actions {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .link-row {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 13px;
+    }
+
+    .link-row a {
+      color: #bae6fd;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(186, 230, 253, 0.35);
+      padding-bottom: 1px;
+      word-break: break-all;
+    }
+
+    @media (hover: hover) {
+      .dive-btn:hover,
+      .ghost-cta:hover,
+      .chip:hover,
+      .note-link:hover,
+      .link-row a:hover {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: rgba(56, 189, 248, 0.55);
+      }
+      .primary-cta:hover {
+        filter: brightness(1.06);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .hud-top {
+        top: max(10px, env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        gap: 8px;
+      }
+      .brand-pill {
+        padding: 8px 12px;
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        min-height: 42px;
+      }
+      .dive-btn {
+        padding: 0 12px;
+        font-size: 12px;
+        min-height: 42px;
+      }
+      .stage {
+        padding: 88px 66px calc(44px + env(safe-area-inset-bottom)) 14px;
+      }
+      .stage-hero {
+        padding-top: 84px;
+        padding-left: 14px;
+        padding-right: 66px;
+      }
+      .stage-card {
+        padding: 22px 18px;
+        border-radius: 20px;
+      }
+      .stage-hero .stage-card {
+        padding: 24px 20px;
+      }
+      .app {
+        padding: 11px 12px;
+        gap: 10px;
+      }
+      .app-icon {
+        flex-basis: 42px;
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+      }
+      .depth-rail {
+        right: 10px;
+      }
+      .depth-readout {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      .depth-track {
+        height: 110px;
+      }
+      .zone-label {
+        font-size: 10px;
+        max-width: 58px;
+      }
+      .hero-actions {
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .hud-home {
+        display: none;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .stage {
+        justify-content: flex-start;
+        padding-left: min(10vw, 120px);
+      }
+      .stage-hero {
+        justify-content: flex-start;
+      }
+    }
+
+    /* Keep content readable if JS never runs, and respect reduced-motion users. */
+    @media (prefers-reduced-motion: reduce) {
+      .stage:not(.stage-hero) .stage-card {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+  <noscript>
+    <style>
+      .stage-card { opacity: 1 !important; transform: none !important; }
+      .depth-rail { display: none; }
+    </style>
+  </noscript>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="entry-veil"></div>
+  <svg id="entry-bubbles-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+
+  <header class="hud-top">
+    <a class="brand-pill" href="https://xingjunyue.top" aria-label="来自尼比鲁 · 返回主站 xingjunyue.top">
+      <span class="brand-dot"></span>
+      <span>来自尼比鲁 · 深海</span>
+    </a>
+    <div class="hud-controls">
+      <a class="dive-btn hud-home" href="https://xingjunyue.top">主站 ↗</a>
+      <button id="auto-dive-btn" class="dive-btn" type="button">自动下潜</button>
+    </div>
+  </header>
+
+  <aside class="depth-rail" aria-label="下潜深度">
+    <div id="depth-readout" class="depth-readout">0.0 m</div>
+    <div class="depth-track">
+      <div id="depth-fill" class="depth-fill"></div>
+    </div>
+    <div id="zone-label" class="zone-label">海面之上</div>
+  </aside>
+
+  <main id="scroll-track">
+    <section class="stage stage-hero" data-stage="0">
+      <div class="stage-card">
+        <div class="eyebrow">来自尼比鲁 · NIBIRU OCEAN</div>
+        <h1>越过海平线，<br />潜入作品深处</h1>
+        <p>
+          这里是来自尼比鲁的作品分站。向下滑动，穿过海面、浪花与光柱，在深海里遇见五款安卓应用和五部长篇小说。
+        </p>
+        <div class="hero-actions">
+          <button id="start-dive-cta" class="primary-cta" type="button">开始下潜 ↓</button>
+          <a class="ghost-cta" href="https://xingjunyue.top">返回主站 xingjunyue.top ↗</a>
+          <span class="scroll-hint">或直接上下滑动屏幕</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" data-stage="1">
+      <div class="stage-card stage-card--wide">
+        <div class="eyebrow">01 / ANDROID APPS · 入水过渡 -6m ~ -18m</div>
+        <h2>安卓应用 · 课表与专注</h2>
+        <p>自己写、自己用，也开源。代码在 GitHub，安装包在 Releases。</p>
+        <div class="app-list">
+          <article class="app">
+            <div class="app-icon">
+              <img src="assets/works/zhishi.png" alt="知时 图标" width="46" height="46" loading="lazy" />
+            </div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 class="app-title">知时</h3>
+                <span class="app-ver">v1.43</span>
+                <span class="app-note">安卓应用 · 开源</span>
+              </div>
+              <p class="app-desc">一个好看的课程表：一键导入教务课表，桌面小部件、待办提醒，十八套水墨皮肤，深浅色都有。</p>
+              <div class="app-actions">
+                <a class="chip" href="https://github.com/XingJunyue/zhishi/releases/download/build-43/zhishi-1.43.apk" target="_blank" rel="noopener">下载 APK</a>
+                <a class="chip chip--ghost" href="https://github.com/XingJunyue/zhishi" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="app">
+            <div class="app-icon">
+              <img src="assets/works/zhishi-ai.png" alt="知时 AI 图标" width="46" height="46" loading="lazy" />
+            </div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 class="app-title">知时 AI</h3>
+                <span class="app-ver">ai-21</span>
+                <span class="app-note">安卓应用 · 开源</span>
+              </div>
+              <p class="app-desc">知时的 AI 版：同一张课表，加上 AI 截图识别和能帮你动手的 AI 助手，改动先确认再写入。新界面版 Next 39 也在 GitHub 开源。</p>
+              <div class="app-actions">
+                <a class="chip" href="https://github.com/XingJunyue/zhishi-ai/releases/download/ai-21/zhishi-ai-21.apk" target="_blank" rel="noopener">下载 APK</a>
+                <a class="chip chip--ghost" href="https://github.com/XingJunyue/zhishi-ai" target="_blank" rel="noopener">GitHub ↗</a>
+                <a class="chip chip--ghost" href="https://github.com/XingJunyue/zhishi-ai-next/releases/tag/next-39" target="_blank" rel="noopener">Next 39 ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="app">
+            <div class="app-icon">
+              <img src="assets/works/liubai.png" alt="留白 图标" width="46" height="46" loading="lazy" />
+            </div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 class="app-title">留白</h3>
+                <span class="app-ver">1.126</span>
+                <span class="app-note">安卓应用 · 开源</span>
+              </div>
+              <p class="app-desc">一个温柔的屏幕时间守护：给刷个不停的应用设每日限额，到点就停；还有番茄钟、白噪音和睡前锁定。</p>
+              <div class="app-actions">
+                <a class="chip" href="https://github.com/XingJunyue/liubai/releases/download/build-126/liubai-1.126.apk" target="_blank" rel="noopener">下载 APK</a>
+                <a class="chip chip--ghost" href="https://github.com/XingJunyue/liubai" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" data-stage="2">
+      <div class="stage-card stage-card--wide">
+        <div class="eyebrow">02 / ANDROID APPS · 透光层 -35m ~ -65m</div>
+        <h2>安卓应用 · 学习与音频</h2>
+        <p>把每天用得上的小工具做扎实：错题本，和把无损音频转成 MP3 的音转。</p>
+        <div class="app-list">
+          <article class="app">
+            <div class="app-icon">
+              <img src="assets/works/cuotiben.png" alt="错题本 图标" width="46" height="46" loading="lazy" />
+            </div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 class="app-title">错题本</h3>
+                <span class="app-ver">0.5.3</span>
+                <span class="app-note">安卓应用 · 开源</span>
+              </div>
+              <p class="app-desc">拍照录错题，裁剪、标错因，一题多图；FSRS 间隔复习、弱点分析和考前模式，助手一步步讲题，云端同步。</p>
+              <div class="app-actions">
+                <a class="chip" href="https://github.com/XingJunyue/cuotiben/releases/download/build-35/cuotiben-0.5.3.apk" target="_blank" rel="noopener">下载 APK</a>
+                <a class="chip chip--ghost" href="https://github.com/XingJunyue/cuotiben" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="app">
+            <div class="app-icon app-icon--mono" aria-hidden="true">音</div>
+            <div class="app-body">
+              <div class="app-head">
+                <h3 class="app-title">音转</h3>
+                <span class="app-ver">1.5</span>
+                <span class="app-note">安卓应用 · 开源</span>
+              </div>
+              <p class="app-desc">把 FLAC、WAV、ALAC/M4A、OGG 等格式转成 MP3：默认 320kbps，保留封面和歌曲信息，支持批量转换与分享导入。</p>
+              <div class="app-actions">
+                <a class="chip" href="https://github.com/XingJunyue/yinzhuan/releases/download/build-5/yinzhuan-1.5.apk" target="_blank" rel="noopener">下载 APK</a>
+                <a class="chip chip--ghost" href="https://github.com/XingJunyue/yinzhuan" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
+        <a class="note-link" href="https://github.com/XingJunyue" target="_blank" rel="noopener">全部开源项目在 GitHub @XingJunyue ↗</a>
+      </div>
+    </section>
+
+    <section class="stage" data-stage="3">
+      <div class="stage-card stage-card--wide">
+        <div class="eyebrow">03 / NOVELS · 暮光层 -75m ~ -90m</div>
+        <h2>长篇小说 · 来自尼比鲁</h2>
+        <p>笔名「来自尼比鲁」的五部长篇，题材从希腊神话、都市灵异到玄幻、古风悬案与历史穿越。</p>
+        <div class="book-list">
+          <article class="book">
+            <div class="book-head">
+              <h3 class="book-title">《被扔下奥林匹斯后我造神》</h3>
+              <span class="book-tag">海外神话</span>
+            </div>
+            <div class="book-meta">900 章 · 约 193 万字 · 已完本</div>
+            <p class="book-desc">重生锻造神赫菲斯托斯，靠万物词条熔炉拆神血、拼词条，手搓弑神武装与机械神国，掀翻按血统分配权柄的旧神秩序。</p>
+            <div class="book-links">
+              <a class="chip chip--ghost" href="https://github.com/XingJunyue/hephaestus-entry-furnace" target="_blank" rel="noopener">GitHub 创作工程 ↗</a>
+            </div>
+          </article>
+
+          <article class="book">
+            <div class="book-head">
+              <h3 class="book-title">《凌晨三点的便利店，只接待死人》</h3>
+              <span class="book-tag">都市灵异</span>
+            </div>
+            <div class="book-meta">320 章 · 4 卷 · 约 70 万字 · 已完本</div>
+            <p class="book-desc">凌晨三点后进店的客人全是死人，每人只能买一样生前没来得及买的东西——付的不是钱，是最后一段记忆。</p>
+          </article>
+
+          <article class="book">
+            <div class="book-head">
+              <h3 class="book-title">《宗门功法都写错了，只有我能改》</h3>
+              <span class="book-tag">玄幻言情</span>
+            </div>
+            <div class="book-meta">320 章 · 约 68.9 万字 · 已完稿</div>
+            <p class="book-desc">女频玄幻言情长篇：全宗门的功法都写错了，只有我能改。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" data-stage="4">
+      <div class="stage-card stage-card--wide">
+        <div class="eyebrow">04 / NOVELS · 深海层 -95m ~ -105m</div>
+        <h2>长篇小说 · 更多故事</h2>
+        <p>大明京城的旧案，与 1453 年君士坦丁堡的倒计时。</p>
+        <div class="book-list">
+          <article class="book">
+            <div class="book-head">
+              <h3 class="book-title">《大明诡案录：判官簿专翻铁案》</h3>
+              <span class="book-tag">古风悬案</span>
+            </div>
+            <div class="book-meta">140 章 · 连载中</div>
+            <p class="book-desc">大理寺评事苏珩，凭识海里能翻旧案的《因果判官簿》，专翻陈年铁案。</p>
+            <div class="book-links">
+              <a class="chip chip--ghost" href="https://github.com/XingJunyue/daming-guianlu" target="_blank" rel="noopener">GitHub 创作工程 ↗</a>
+            </div>
+          </article>
+
+          <article class="book">
+            <div class="book-head">
+              <h3 class="book-title">《1453：罗马最后一位皇帝的线膛炮》</h3>
+              <span class="book-tag">历史穿越</span>
+            </div>
+            <div class="book-meta">14 章 · 连载中</div>
+            <p class="book-desc">海外历史穿越：开局 1451 年 2 月，距君士坦丁堡陷落 730 天，末代皇帝携硬核军工为罗马改命。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" data-stage="5">
+      <div class="stage-card">
+        <div class="eyebrow">05 / SURFACE · 深海尽头的出口</div>
+        <h2>海面之外，还有更多</h2>
+        <p>返回主站，看看完整的作品展台、3D 书架与联系方式；所有开源项目都在 GitHub。</p>
+        <div class="finale-actions">
+          <a class="primary-cta" href="https://xingjunyue.top">返回主站 · xingjunyue.top ↗</a>
+          <button id="top-btn" class="ghost-cta" type="button">重新上浮 ↑</button>
+        </div>
+        <div class="link-row">
+          <a href="https://github.com/XingJunyue" target="_blank" rel="noopener">GitHub @XingJunyue ↗</a>
+          <a href="mailto:422537976xingjunyue@gmail.com">422537976xingjunyue@gmail.com</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script>
+    (function () {
+      gsap.registerPlugin(ScrollTrigger);
+
+      const wrap = document.getElementById("canvas-wrap");
+      const depthReadout = document.getElementById("depth-readout");
+      const depthFill = document.getElementById("depth-fill");
+      const zoneLabel = document.getElementById("zone-label");
+      const entryVeil = document.getElementById("entry-veil");
+      const bubblesSvg = document.getElementById("entry-bubbles-svg");
+      const autoBtn = document.getElementById("auto-dive-btn");
+      const startCta = document.getElementById("start-dive-cta");
+      const topBtn = document.getElementById("top-btn");
+
+      // Build crisp SVG splash/foam rings for entry overlay
+      const svgNS = "http://www.w3.org/2000/svg";
+      for (let i = 0; i < 42; i++) {
+        const c = document.createElementNS(svgNS, "circle");
+        const cx = (Math.sin(i * 19.7) * 0.5 + 0.5) * 960 + 20;
+        const cy = (Math.cos(i * 11.3) * 0.5 + 0.5) * 960 + 20;
+        const r = 6 + (i % 7) * 5.5;
+        c.setAttribute("cx", cx.toFixed(1));
+        c.setAttribute("cy", cy.toFixed(1));
+        c.setAttribute("r", r.toFixed(1));
+        c.setAttribute("fill", "none");
+        c.setAttribute("stroke", "rgba(224, 242, 254, 0.55)");
+        c.setAttribute("stroke-width", (1.2 + (i % 3) * 0.8).toFixed(1));
+        bubblesSvg.appendChild(c);
+      }
+
+      // GSAP Scroll-Driven Dive State (shared by WebGL and 2D fallback)
+      const diveState = { progress: 0 };
+
+      gsap.to(diveState, {
+        progress: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#scroll-track",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.9
+        }
+      });
+
+      // Reveal stage cards smoothly with GSAP
+      document.querySelectorAll(".stage:not(.stage-hero) .stage-card").forEach((card) => {
+        gsap.to(card, {
+          opacity: 1,
+          y: 0,
+          duration: 0.7,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: card,
+            start: "top 82%",
+            toggleActions: "play none none reverse"
+          }
+        });
+      });
+
+      // Auto-dive helper
+      let autoDiving = false;
+      let autoTween = null;
+
+      function stopAutoDive() {
+        autoDiving = false;
+        if (autoTween) autoTween.kill();
+        autoBtn.classList.remove("active");
+        autoBtn.textContent = "自动下潜";
+      }
+
+      function startAutoDive() {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        if (window.scrollY >= maxScroll - 8) {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
+        autoDiving = true;
+        autoBtn.classList.add("active");
+        autoBtn.textContent = "暂停下潜";
+        const obj = { y: window.scrollY };
+        const remaining = Math.max(0.1, (maxScroll - window.scrollY) / maxScroll);
+        autoTween = gsap.to(obj, {
+          y: maxScroll,
+          duration: 18 * remaining,
+          ease: "power1.inOut",
+          onUpdate: () => window.scrollTo(0, obj.y),
+          onComplete: stopAutoDive
+        });
+      }
+
+      autoBtn.addEventListener("click", () => {
+        if (autoDiving) stopAutoDive();
+        else startAutoDive();
+      });
+
+      startCta.addEventListener("click", () => {
+        if (!autoDiving) startAutoDive();
+      });
+
+      topBtn.addEventListener("click", () => {
+        stopAutoDive();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      window.addEventListener("wheel", stopAutoDive, { passive: true });
+      window.addEventListener("touchstart", stopAutoDive, { passive: true });
+
+      // HUD / DOM overlays that work with any renderer
+      function updateChrome(p) {
+        // Entry foam veil around y = 0 (p between 0.14 and 0.34)
+        const entryDist = Math.abs(p - 0.24);
+        const entryIntensity = Math.max(0, 1 - entryDist / 0.10);
+        entryVeil.style.opacity = (entryIntensity * 0.85).toFixed(3);
+        bubblesSvg.style.opacity = (entryIntensity * 0.92).toFixed(3);
+        bubblesSvg.style.transform = `scale(${(1 + entryIntensity * 0.18).toFixed(3)})`;
+
+        // Depth gauge: 0.0 m at the surface -> -120.0 m at the bottom
+        const displayMeters = p < 0.24 ? 0 : -((p - 0.24) / 0.76) * 120;
+        const shownMeters = Math.abs(displayMeters) < 0.05 ? 0 : displayMeters;
+        depthReadout.textContent = `${shownMeters.toFixed(1)} m`;
+        depthFill.style.height = `${(p * 100).toFixed(1)}%`;
+        zoneLabel.textContent =
+          p < 0.18 ? "海面之上" :
+          p < 0.32 ? "入水浪花" :
+          p < 0.56 ? "透光浅海" :
+          p < 0.84 ? "暮光深海" : "深渊微光";
+      }
+      updateChrome(0);
+
+      // ---------------- WebGL scene builder (original Three.js ocean) ----------------
+      function createWebGLScene() {
+        let renderer = null;
+        try {
+          const scene = new THREE.Scene();
+          const skyColor = new THREE.Color(0x5fb3d9);
+          const shallowColor = new THREE.Color(0x0b6b84);
+          const midColor = new THREE.Color(0x042b44);
+          const abyssColor = new THREE.Color(0x020b18);
+
+          scene.background = skyColor.clone();
+          scene.fog = new THREE.FogExp2(0x6ec1e4, 0.0045);
+
+          const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 600);
+          camera.position.set(0, 7.5, 28);
+          camera.lookAt(0, 2.2, -30);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+          const gl = renderer.getContext();
+          if (!gl) throw new Error("WebGL context unavailable");
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.05;
+
+          // Lighting
+          const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
+          sunLight.position.set(28, 38, -75);
+          scene.add(sunLight);
+
+          const hemiLight = new THREE.HemisphereLight(0xbbe7ff, 0x093145, 1.1);
+          scene.add(hemiLight);
+
+          // Sky Dome Shader
+          const skyGeo = new THREE.SphereGeometry(280, 32, 20);
+          const skyMat = new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: {
+              uTopColor: { value: new THREE.Color(0x0e4775) },
+              uHorizonColor: { value: new THREE.Color(0xa8dff2) },
+              uSunDir: { value: new THREE.Vector3(0.32, 0.36, -0.87).normalize() },
+              uSubmerge: { value: 0.0 }
+            },
+            vertexShader: `
+              varying vec3 vWorldPos;
+              void main() {
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              precision mediump float;
+              uniform vec3 uTopColor;
+              uniform vec3 uHorizonColor;
+              uniform vec3 uSunDir;
+              uniform float uSubmerge;
+              varying vec3 vWorldPos;
+              void main() {
+                vec3 dir = normalize(vWorldPos);
+                float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+                vec3 col = mix(uHorizonColor, uTopColor, pow(clamp(dir.y, 0.0, 1.0), 0.55));
+                float sunAmt = max(dot(dir, uSunDir), 0.0);
+                col += vec3(1.0, 0.88, 0.65) * pow(sunAmt, 24.0) * 0.45 * (1.0 - uSubmerge);
+                col += vec3(1.0, 0.96, 0.88) * pow(sunAmt, 220.0) * 1.1 * (1.0 - uSubmerge);
+                vec3 deepCol = vec3(0.01, 0.06, 0.13);
+                col = mix(col, deepCol, uSubmerge);
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          });
+          const skyDome = new THREE.Mesh(skyGeo, skyMat);
+          scene.add(skyDome);
+
+          // 3D Parallax Clouds
+          const cloudGroup = new THREE.Group();
+          const cloudMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.95,
+            metalness: 0.0,
+            transparent: true,
+            opacity: 0.9
+          });
+          const puffGeo = new THREE.IcosahedronGeometry(1, 2);
+          const cloudSeeds = [
+            { x: -34, y: 22, z: -78, s: 5.5, p: 5 },
+            { x: -10, y: 27, z: -96, s: 6.8, p: 6 },
+            { x: 24, y: 20, z: -70, s: 5.0, p: 5 },
+            { x: 46, y: 26, z: -110, s: 7.4, p: 6 },
+            { x: -52, y: 25, z: -115, s: 7.0, p: 5 }
+          ];
+          cloudSeeds.forEach((c, idx) => {
+            const cluster = new THREE.Group();
+            cluster.position.set(c.x, c.y, c.z);
+            cluster.userData = { baseY: c.y, baseX: c.x, speed: 0.25 + idx * 0.08 };
+            for (let j = 0; j < c.p; j++) {
+              const m = new THREE.Mesh(puffGeo, cloudMat);
+              const ox = (j - c.p * 0.5) * c.s * 0.58;
+              const oy = Math.sin(j * 1.7) * c.s * 0.25;
+              const oz = Math.cos(j * 1.3) * c.s * 0.25;
+              m.position.set(ox, oy, oz);
+              const sc = c.s * (0.68 + 0.35 * Math.sin(j * 2.1 + idx));
+              m.scale.set(sc * 1.35, sc * 0.72, sc * 0.9);
+              cluster.add(m);
+            }
+            cloudGroup.add(cluster);
+          });
+          scene.add(cloudGroup);
+
+          // 3D Parallax Island + Lighthouse
+          const islandGroup = new THREE.Group();
+          islandGroup.position.set(14, -0.4, -62);
+
+          const islandGeo = new THREE.ConeGeometry(22, 13.5, 44, 14);
+          const posAttr = islandGeo.attributes.position;
+          const colors = [];
+          const sandCol = new THREE.Color(0xe6ccb2);
+          const grassCol = new THREE.Color(0x2d6a4f);
+          const rockCol = new THREE.Color(0x4a5759);
+
+          for (let i = 0; i < posAttr.count; i++) {
+            let vx = posAttr.getX(i);
+            let vy = posAttr.getY(i) + 5.2;
+            let vz = posAttr.getZ(i);
+            const angle = Math.atan2(vz, vx);
+            const rad = Math.hypot(vx, vz);
+            const ridge = Math.sin(angle * 3.0) * 1.4 + Math.cos(angle * 5.0 + 1.1) * 0.85;
+            if (rad > 1.5) {
+              vx += Math.cos(angle) * ridge * (rad / 20);
+              vz += Math.sin(angle) * ridge * (rad / 20);
+              vy += Math.sin(rad * 0.35 + angle * 2.0) * 0.7;
+            }
+            posAttr.setXYZ(i, vx, vy, vz);
+
+            const c = vy < 1.3 ? sandCol : vy < 6.8 ? grassCol : rockCol;
+            colors.push(c.r, c.g, c.b);
+          }
+          islandGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+          islandGeo.computeVertexNormals();
+
+          const islandMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.9,
+            metalness: 0.05
+          });
+          const islandMesh = new THREE.Mesh(islandGeo, islandMat);
+          islandMesh.scale.set(1.5, 1.0, 1.05);
+          islandGroup.add(islandMesh);
+
+          // Small lighthouse on the island shoulder
+          const lhTower = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.72, 4.2, 12),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+          );
+          lhTower.position.set(-5.5, 7.2, 4.2);
+          islandGroup.add(lhTower);
+
+          const lhBeacon = new THREE.Mesh(
+            new THREE.SphereGeometry(0.48, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffe08a })
+          );
+          lhBeacon.position.set(-5.5, 9.5, 4.2);
+          islandGroup.add(lhBeacon);
+
+          scene.add(islandGroup);
+
+          // Custom GLSL Ocean Surface
+          const oceanGeo = new THREE.PlaneGeometry(340, 340, 140, 140);
+          oceanGeo.rotateX(-Math.PI / 2);
+
+          const oceanMat = new THREE.ShaderMaterial({
+            side: THREE.DoubleSide,
+            transparent: true,
+            uniforms: {
+              uTime: { value: 0 },
+              uSunDir: { value: new THREE.Vector3(0.32, 0.36, -0.87).normalize() },
+              uCamPos: { value: camera.position }
+            },
+            vertexShader: `
+              uniform float uTime;
+              varying vec3 vWorldPos;
+              varying float vWaveH;
+              varying vec3 vNormalEst;
+
+              float wave(vec2 p, vec2 d, float freq, float speed, float amp) {
+                return sin(dot(p, d) * freq + uTime * speed) * amp;
+              }
+
+              void main() {
+                vec3 pos = position;
+                vec2 p = pos.xz;
+                float h = 0.0;
+                h += wave(p, normalize(vec2(1.0, 0.35)), 0.14, 1.5, 0.55);
+                h += wave(p, normalize(vec2(-0.6, 0.8)), 0.22, 1.9, 0.32);
+                h += wave(p, normalize(vec2(0.25, -0.95)), 0.42, 2.4, 0.14);
+                pos.y += h;
+
+                float eps = 0.35;
+                float hx = wave(p + vec2(eps, 0.0), normalize(vec2(1.0, 0.35)), 0.14, 1.5, 0.55)
+                         + wave(p + vec2(eps, 0.0), normalize(vec2(-0.6, 0.8)), 0.22, 1.9, 0.32);
+                float hz = wave(p + vec2(0.0, eps), normalize(vec2(1.0, 0.35)), 0.14, 1.5, 0.55)
+                         + wave(p + vec2(0.0, eps), normalize(vec2(-0.6, 0.8)), 0.22, 1.9, 0.32);
+                vNormalEst = normalize(vec3(h - hx, eps, h - hz));
+
+                vec4 wp = modelMatrix * vec4(pos, 1.0);
+                vWorldPos = wp.xyz;
+                vWaveH = h;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              precision mediump float;
+              uniform vec3 uSunDir;
+              uniform vec3 uCamPos;
+              varying vec3 vWorldPos;
+              varying float vWaveH;
+              varying vec3 vNormalEst;
+
+              void main() {
+                vec3 V = normalize(uCamPos - vWorldPos);
+                vec3 N = normalize(vNormalEst);
+                bool underwater = uCamPos.y < 0.0;
+                if (underwater) N = -N;
+
+                float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+                vec3 deepWater = vec3(0.02, 0.22, 0.36);
+                vec3 shallowTeal = vec3(0.06, 0.52, 0.62);
+                vec3 skyRefl = vec3(0.68, 0.88, 0.98);
+
+                vec3 base = mix(deepWater, shallowTeal, clamp(vWaveH * 0.7 + 0.45, 0.0, 1.0));
+                vec3 col = mix(base, skyRefl, fresnel * (underwater ? 0.45 : 0.78));
+
+                vec3 H = normalize(uSunDir + V);
+                float spec = pow(max(dot(N, H), 0.0), 110.0);
+                col += vec3(1.0, 0.94, 0.8) * spec * (underwater ? 0.55 : 1.35);
+
+                // Subtle crest foam
+                float foam = smoothstep(0.58, 0.88, vWaveH);
+                col = mix(col, vec3(0.92, 0.98, 1.0), foam * 0.35);
+
+                float dist = length(vWorldPos.xz - uCamPos.xz);
+                float alpha = underwater ? 0.84 : 0.94;
+                alpha *= 1.0 - smoothstep(110.0, 170.0, dist);
+                gl_FragColor = vec4(col, alpha);
+              }
+            `
+          });
+          const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+          oceanMesh.position.y = 0;
+          scene.add(oceanMesh);
+
+          // Soft radial glow texture for round bubbles & plankton (no square sprites)
+          function makeGlowTexture() {
+            const c = document.createElement("canvas");
+            c.width = 64;
+            c.height = 64;
+            const ctx = c.getContext("2d");
+            const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+            g.addColorStop(0, "rgba(255, 255, 255, 1)");
+            g.addColorStop(0.45, "rgba(224, 247, 255, 0.7)");
+            g.addColorStop(1, "rgba(224, 247, 255, 0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+          }
+          const glowTex = makeGlowTexture();
+
+          // 3D Foam Ring & Splash Particles at Water Entry (y ~ 0)
+          const foamCount = 520;
+          const foamPos = new Float32Array(foamCount * 3);
+          for (let i = 0; i < foamCount; i++) {
+            const r = 1.5 + Math.random() * 24;
+            const a = Math.random() * Math.PI * 2;
+            foamPos[i * 3] = Math.cos(a) * r;
+            foamPos[i * 3 + 1] = (Math.random() - 0.5) * 2.2;
+            foamPos[i * 3 + 2] = 16 + Math.sin(a) * r * 0.85;
+          }
+          const foamGeo = new THREE.BufferGeometry();
+          foamGeo.setAttribute("position", new THREE.BufferAttribute(foamPos, 3));
+          const foamMat = new THREE.PointsMaterial({
+            color: 0xe0f7ff,
+            map: glowTex,
+            size: 0.72,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false
+          });
+          const foamPoints = new THREE.Points(foamGeo, foamMat);
+          scene.add(foamPoints);
+
+          // Underwater God-Rays (light shafts)
+          const rayGroup = new THREE.Group();
+          const rayGeo = new THREE.ConeGeometry(8, 54, 16, 1, true);
+          const rayMat = new THREE.MeshBasicMaterial({
+            color: 0x7dd3fc,
+            transparent: true,
+            opacity: 0.075,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+          for (let i = 0; i < 7; i++) {
+            const ray = new THREE.Mesh(rayGeo, rayMat);
+            ray.position.set(-22 + i * 7.5, -24, -4 - (i % 3) * 8);
+            ray.rotation.z = -0.22;
+            ray.rotation.x = 0.08;
+            rayGroup.add(ray);
+          }
+          scene.add(rayGroup);
+
+          // Underwater Floating Bubbles & Bioluminescent Plankton
+          const pCount = 1300;
+          const pPos = new Float32Array(pCount * 3);
+          const pSpeed = new Float32Array(pCount);
+          for (let i = 0; i < pCount; i++) {
+            pPos[i * 3] = (Math.random() - 0.5) * 76;
+            pPos[i * 3 + 1] = -1.5 - Math.random() * 72;
+            pPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+            pSpeed[i] = 0.35 + Math.random() * 1.1;
+          }
+          const pGeo = new THREE.BufferGeometry();
+          pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+          const pMat = new THREE.PointsMaterial({
+            color: 0xbae6fd,
+            map: glowTex,
+            size: 0.48,
+            transparent: true,
+            opacity: 0.82,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+          const plankton = new THREE.Points(pGeo, pMat);
+          scene.add(plankton);
+
+          // Deep-Sea Reef Silhouettes (-45m to -75m in scene Y)
+          const reefGroup = new THREE.Group();
+          const reefMat = new THREE.MeshStandardMaterial({
+            color: 0x072438,
+            roughness: 0.95,
+            metalness: 0.05
+          });
+          for (let i = 0; i < 18; i++) {
+            const h = 8 + (i % 5) * 4.5;
+            const spire = new THREE.Mesh(new THREE.ConeGeometry(2.2 + (i % 3), h, 7), reefMat);
+            const angle = (i / 18) * Math.PI * 2;
+            const dist = 16 + (i % 4) * 7;
+            spire.position.set(Math.cos(angle) * dist, -58 + h * 0.4, -12 + Math.sin(angle) * dist * 0.7);
+            reefGroup.add(spire);
+          }
+          scene.add(reefGroup);
+
+          const tmpBg = new THREE.Color();
+
+          function render(t, p) {
+            // Camera path: 7.5m above surface -> pierce y=0 -> -54m deep
+            const camY = 7.5 - Math.pow(p, 1.05) * 61.5;
+            const camZ = 28 - p * 34;
+            const lookY = 2.2 - p * 59.0;
+            const lookZ = -30 + p * 6;
+
+            camera.position.set(Math.sin(t * 0.25) * 0.55, camY, camZ);
+            camera.lookAt(0, lookY, lookZ);
+
+            // Parallax Island & Clouds
+            islandGroup.position.y = -0.4 + p * 12.0;
+            islandGroup.position.z = -62 - p * 26.0;
+            cloudGroup.children.forEach((cl) => {
+              cl.position.y = cl.userData.baseY + p * 18.0;
+              cl.position.x = cl.userData.baseX + Math.sin(t * 0.08 * cl.userData.speed) * 4.5;
+            });
+
+            // Color & Fog interpolation
+            if (p < 0.24) {
+              const k = p / 0.24;
+              tmpBg.lerpColors(skyColor, shallowColor, k * 0.35);
+              scene.fog.density = 0.0045 + k * 0.004;
+              skyMat.uniforms.uSubmerge.value = k * 0.2;
+            } else if (p < 0.58) {
+              const k = (p - 0.24) / 0.34;
+              tmpBg.lerpColors(shallowColor, midColor, k);
+              scene.fog.density = 0.016 + k * 0.008;
+              skyMat.uniforms.uSubmerge.value = 0.35 + k * 0.55;
+            } else {
+              const k = (p - 0.58) / 0.42;
+              tmpBg.lerpColors(midColor, abyssColor, k);
+              scene.fog.density = 0.024 + k * 0.012;
+              skyMat.uniforms.uSubmerge.value = 0.9 + k * 0.1;
+            }
+            scene.background.copy(tmpBg);
+            scene.fog.color.copy(tmpBg);
+
+            // Animate ocean & particles
+            oceanMat.uniforms.uTime.value = t;
+            oceanMat.uniforms.uCamPos.value.copy(camera.position);
+
+            const posArr = pGeo.attributes.position.array;
+            for (let i = 0; i < pCount; i++) {
+              posArr[i * 3 + 1] += pSpeed[i] * 0.022;
+              if (posArr[i * 3 + 1] > -0.6) posArr[i * 3 + 1] = -70;
+            }
+            pGeo.attributes.position.needsUpdate = true;
+
+            rayGroup.rotation.y = Math.sin(t * 0.18) * 0.05;
+            rayMat.opacity = camY < 0 ? Math.max(0.015, 0.085 * (1 - p * 0.7)) : 0.02;
+
+            renderer.render(scene, camera);
+          }
+
+          function resize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          }
+
+          function dispose() {
+            try {
+              renderer.dispose();
+              renderer.forceContextLoss && renderer.forceContextLoss();
+            } catch (_) {}
+            if (renderer.domElement && renderer.domElement.parentNode) {
+              renderer.domElement.parentNode.removeChild(renderer.domElement);
+            }
+          }
+
+          wrap.appendChild(renderer.domElement);
+          return { render, resize, dispose, canvas: renderer.domElement };
+        } catch (err) {
+          if (renderer) {
+            try { renderer.dispose(); } catch (_) {}
+            if (renderer.domElement && renderer.domElement.parentNode) {
+              renderer.domElement.parentNode.removeChild(renderer.domElement);
+            }
+          }
+          throw err;
+        }
+      }
+
+      // ---------------- 2D canvas fallback (no WebGL in mobile WebView / disabled GPU) ----------------
+      function create2DScene() {
+        let canvas, ctx;
+        try {
+          canvas = document.createElement("canvas");
+          ctx = canvas.getContext("2d", { alpha: false }) || canvas.getContext("2d");
+        } catch (err) {
+          ctx = null;
+        }
+        if (!ctx) return null;
+        canvas.setAttribute("aria-hidden", "true");
+        wrap.appendChild(canvas);
+
+        let w = 0, h = 0;
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = Math.max(1, window.innerWidth);
+          h = Math.max(1, window.innerHeight);
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+        window.addEventListener("resize", resize);
+
+        const TAU = Math.PI * 2;
+        function rnd(i, k) {
+          const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+          return x - Math.floor(x);
+        }
+        const bubbles = [];
+        for (let i = 0; i < 84; i++) {
+          bubbles.push({ x: rnd(i, 1), y: rnd(i, 2), r: 1.1 + rnd(i, 3) * 3.2, sp: 0.35 + rnd(i, 4) * 1.1, ph: rnd(i, 5) * TAU });
+        }
+        const clouds = [];
+        for (let i = 0; i < 6; i++) {
+          clouds.push({ x: rnd(i, 6), y: 0.12 + rnd(i, 7) * 0.28, s: 0.55 + rnd(i, 8) * 0.7, sp: 0.4 + rnd(i, 9) * 0.8, ph: rnd(i, 10) * TAU });
+        }
+        const spires = [];
+        for (let i = 0; i < 11; i++) {
+          spires.push({ x: rnd(i, 11), wd: 0.045 + rnd(i, 12) * 0.085, ht: 0.12 + rnd(i, 13) * 0.28 });
+        }
+
+        const SKY_TOP = [14, 71, 117], SKY_HORIZON = [168, 223, 242];
+        const SHALLOW = [11, 107, 132], MID = [4, 43, 68], ABYSS = [2, 11, 24];
+        const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+        const css = (c, a) => a === undefined
+          ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`
+          : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+        function drawSurface(t, p) {
+          const k = Math.min(1, p / 0.24);
+          const horizon = h * (0.56 - k * 0.2);
+
+          // Sky
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(horizon, 1));
+          skyGrad.addColorStop(0, css(mix(SKY_TOP, [4, 26, 52], k * 0.45)));
+          skyGrad.addColorStop(1, css(mix(SKY_HORIZON, [115, 180, 205], k * 0.3)));
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, w, Math.max(horizon, 0) + 1);
+
+          // Sun glow
+          const sunX = w * 0.7, sunY = Math.max(horizon * 0.55, h * 0.08);
+          const sunR = Math.max(w, h) * 0.42;
+          const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR);
+          sunGrad.addColorStop(0, `rgba(255,244,214,${0.75 * (1 - k * 0.55)})`);
+          sunGrad.addColorStop(0.25, `rgba(255,232,180,${0.28 * (1 - k * 0.55)})`);
+          sunGrad.addColorStop(1, "rgba(255,232,180,0)");
+          ctx.fillStyle = sunGrad;
+          ctx.fillRect(0, 0, w, Math.max(horizon, 1));
+
+          // Clouds
+          for (let i = 0; i < clouds.length; i++) {
+            const c = clouds[i];
+            const cx = ((c.x * (w + 260) + t * 10 * c.sp) % (w + 260)) - 130;
+            const cy = c.y * horizon + Math.sin(t * 0.15 + c.ph) * 4;
+            const s = c.s * Math.min(w, h) * 0.2;
+            ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - k * 0.4)})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, s * 1.5, s * 0.55, 0, 0, TAU);
+            ctx.ellipse(cx - s * 0.7, cy + s * 0.12, s * 0.9, s * 0.42, 0, 0, TAU);
+            ctx.ellipse(cx + s * 0.8, cy + s * 0.1, s, s * 0.45, 0, 0, TAU);
+            ctx.fill();
+          }
+
+          // Island + lighthouse
+          if (horizon > h * 0.1) {
+            const ix = w * 0.76, iy = horizon + 2;
+            const iw = Math.max(w * 0.36, 130), ih = Math.max(h * 0.075, 46);
+            ctx.fillStyle = css(mix([45, 106, 79], [11, 52, 64], k * 0.6));
+            ctx.beginPath();
+            ctx.moveTo(ix - iw * 0.5, iy);
+            ctx.quadraticCurveTo(ix - iw * 0.28, iy - ih * 0.55, ix - iw * 0.05, iy - ih * 0.78);
+            ctx.quadraticCurveTo(ix + iw * 0.1, iy - ih * 1.05, ix + iw * 0.22, iy - ih * 0.55);
+            ctx.quadraticCurveTo(ix + iw * 0.36, iy - ih * 0.3, ix + iw * 0.5, iy);
+            ctx.closePath();
+            ctx.fill();
+
+            const lx = ix - iw * 0.02;
+            const lh = Math.max(ih * 0.9, 26), lw = Math.max(iw * 0.035, 5);
+            ctx.fillStyle = `rgba(248,250,252,${0.92 - k * 0.2})`;
+            ctx.fillRect(lx - lw / 2, iy - ih * 0.78 - lh, lw, lh);
+            const beaconY = iy - ih * 0.78 - lh - lw * 0.4;
+            const bg = ctx.createRadialGradient(lx, beaconY, 0, lx, beaconY, lw * 4);
+            bg.addColorStop(0, "rgba(255,224,138,0.95)");
+            bg.addColorStop(1, "rgba(255,224,138,0)");
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(lx, beaconY, lw * 4, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = "#ffe08a";
+            ctx.beginPath();
+            ctx.arc(lx, beaconY, Math.max(lw * 0.55, 2), 0, TAU);
+            ctx.fill();
+          }
+
+          // Sea
+          const seaTop = mix([14, 110, 138], [8, 74, 100], k);
+          const seaBot = mix([4, 42, 66], [3, 28, 48], k);
+          const seaGrad = ctx.createLinearGradient(0, horizon, 0, h);
+          seaGrad.addColorStop(0, css(seaTop));
+          seaGrad.addColorStop(1, css(seaBot));
+          ctx.fillStyle = seaGrad;
+          ctx.fillRect(0, horizon, w, h - horizon);
+
+          // Layered waves
+          for (let layer = 0; layer < 3; layer++) {
+            const base = horizon + (layer + 1) * Math.max(h * 0.035, 14) + k * 6;
+            if (base > h) continue;
+            const amp = 2.2 + layer * 1.8, wl = 70 + layer * 38;
+            const sp = (0.7 + layer * 0.35) * (layer % 2 ? -1 : 1);
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let x = 0; x <= w + 8; x += 8) {
+              const y = base + Math.sin(x / wl + t * sp + layer * 1.4) * amp + Math.sin(x / (wl * 0.45) - t * sp * 0.7) * amp * 0.45;
+              ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fillStyle = layer === 0 ? `rgba(186,230,253,${0.16 * (1 - k)})` : `rgba(6,58,84,${0.32 + layer * 0.14})`;
+            ctx.fill();
+          }
+
+          // Sun shimmer
+          ctx.strokeStyle = `rgba(255,244,214,${0.22 * (1 - k)})`;
+          ctx.lineWidth = 1.2;
+          for (let i = 0; i < 14; i++) {
+            const sy = horizon + 10 + i * (i + 1) * 0.7 + (h * 0.006) * i;
+            if (sy > h) break;
+            const sx = w * 0.7 + Math.sin(t * 1.1 + i * 1.7) * (8 + i * 5);
+            const sw = 8 + i * 3.5;
+            ctx.beginPath();
+            ctx.moveTo(sx - sw, sy);
+            ctx.lineTo(sx + sw, sy);
+            ctx.stroke();
+          }
+        }
+
+        function drawUnderwater(t, p) {
+          const k = Math.max(0, Math.min(1, (p - 0.24) / 0.76));
+          const topCol = k < 0.55 ? mix(SHALLOW, MID, k / 0.55) : mix(MID, ABYSS, (k - 0.55) / 0.45);
+          const botCol = mix(topCol, ABYSS, 0.5 + k * 0.35);
+          const grad = ctx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, css(topCol));
+          grad.addColorStop(1, css(botCol));
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Surface ripples seen from below
+          const surfA = Math.max(0, 1 - k / 0.42);
+          if (surfA > 0) {
+            const sg = ctx.createLinearGradient(0, 0, 0, h * 0.22);
+            sg.addColorStop(0, `rgba(202,240,255,${0.5 * surfA})`);
+            sg.addColorStop(1, "rgba(202,240,255,0)");
+            ctx.fillStyle = sg;
+            ctx.fillRect(0, 0, w, h * 0.22);
+            ctx.strokeStyle = `rgba(224,247,255,${0.5 * surfA})`;
+            ctx.lineWidth = 1.4;
+            for (let row = 0; row < 4; row++) {
+              ctx.beginPath();
+              for (let x = 0; x <= w + 10; x += 10) {
+                const y = 6 + row * 14 + Math.sin(x / (60 + row * 20) + t * (1 + row * 0.2) + row) * (3 + row) + Math.sin(x / 23 - t * 1.3 + row) * 1.4;
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            }
+          }
+
+          // God rays
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const rayA = Math.max(0.015, 0.16 * (1 - k * 0.72));
+          for (let i = 0; i < 7; i++) {
+            const bx = w * (0.08 + i * 0.14) + Math.sin(t * 0.16 + i * 1.3) * w * 0.025;
+            const topW = Math.max(10, w * 0.018);
+            const bottomW = w * (0.12 + (i % 3) * 0.04);
+            const drift = w * 0.12;
+            const rg = ctx.createLinearGradient(bx, 0, bx + drift, h * 0.9);
+            rg.addColorStop(0, `rgba(125,211,252,${rayA})`);
+            rg.addColorStop(0.55, `rgba(125,211,252,${rayA * 0.35})`);
+            rg.addColorStop(1, "rgba(125,211,252,0)");
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.moveTo(bx - topW, -10);
+            ctx.lineTo(bx + topW, -10);
+            ctx.lineTo(bx + drift + bottomW, h);
+            ctx.lineTo(bx + drift - bottomW, h);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Deep reef silhouettes
+          const reefA = Math.max(0, Math.min(1, (k - 0.32) / 0.3));
+          if (reefA > 0) {
+            ctx.fillStyle = `rgba(6, 26, 42, ${0.85 * reefA})`;
+            for (let i = 0; i < spires.length; i++) {
+              const s = spires[i];
+              const sx = s.x * w, sw = s.wd * w, sh = s.ht * h;
+              ctx.beginPath();
+              ctx.moveTo(sx - sw, h + 2);
+              ctx.lineTo(sx - sw * 0.25 + Math.sin(t * 0.1 + s.x * 20) * 4, h - sh);
+              ctx.lineTo(sx + sw * 0.15, h - sh * 0.82);
+              ctx.lineTo(sx + sw, h + 2);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          // Floating particles & bubbles
+          for (let i = 0; i < bubbles.length; i++) {
+            const b = bubbles[i];
+            const travel = (((b.y * 100 - t * b.sp * 5) % 100) + 100) % 100;
+            const yy = travel / 100 * (h + 40) - 20;
+            const xx = b.x * w + Math.sin(t * 0.5 + b.ph) * 14;
+            const r = b.r * (0.8 + k * 0.3);
+            ctx.beginPath();
+            ctx.arc(xx, yy, r, 0, TAU);
+            ctx.fillStyle = `rgba(186, 230, 253, ${0.34 + 0.25 * (1 - k)})`;
+            ctx.fill();
+            if (r > 2.2) {
+              ctx.strokeStyle = "rgba(224, 247, 255, 0.34)";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+
+          // Abyss vignette
+          const vg = ctx.createRadialGradient(w * 0.5, h * 0.38, Math.min(w, h) * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+          vg.addColorStop(0, "rgba(0,0,0,0)");
+          vg.addColorStop(1, `rgba(0, 4, 10, ${0.25 + k * 0.3})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        function render(t, p) {
+          if (p < 0.24) drawSurface(t, p);
+          else drawUnderwater(t, p);
+        }
+
+        function dispose() {
+          window.removeEventListener("resize", resize);
+          if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        }
+
+        return { render, dispose };
+      }
+
+      function supportsWebGL() {
+        try {
+          const c = document.createElement("canvas");
+          return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl") || c.getContext("experimental-webgl")));
+        } catch (err) {
+          return false;
+        }
+      }
+
+      // ---------------- Pick renderer: WebGL first, 2D canvas if unavailable ----------------
+      let renderer = null;
+      let source = "none";
+
+      try {
+        if (typeof THREE === "undefined") throw new Error("Three.js 未加载");
+        if (!supportsWebGL()) throw new Error("WebGL 不可用");
+        renderer = createWebGLScene();
+        source = "webgl";
+      } catch (err) {
+        console.warn("[ocean] WebGL 初始化失败，切换到 2D 备选海洋画面：", err && err.message ? err.message : err);
+        renderer = null;
+        source = "none";
+      }
+
+      function use2DFallback() {
+        if (renderer && renderer.dispose) {
+          try { renderer.dispose(); } catch (_) {}
+        }
+        renderer = null;
+        try {
+          renderer = create2DScene();
+        } catch (err2) {
+          console.warn("[ocean] 2D 备选画面初始化失败：", err2);
+          renderer = null;
+        }
+        source = renderer ? "canvas2d" : "none";
+        document.documentElement.dataset.oceanRenderer = source;
+      }
+
+      if (!renderer) use2DFallback();
+      document.documentElement.dataset.oceanRenderer = source;
+
+      if (renderer && source === "webgl" && renderer.canvas) {
+        renderer.canvas.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          console.warn("[ocean] WebGL 上下文丢失，切换到 2D 备选海洋画面");
+          use2DFallback();
+        }, false);
+      }
+
+      window.addEventListener("resize", () => {
+        if (renderer && renderer.resize) renderer.resize();
+      });
+
+      // Render Loop (runs for WebGL, 2D canvas, or HUD-only last resort)
+      const t0 = performance.now();
+      let frameBroken = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = (performance.now() - t0) / 1000;
+        const p = diveState.progress;
+
+        updateChrome(p);
+
+        if (!renderer) return;
+        try {
+          renderer.render(t, p);
+          frameBroken = 0;
+        } catch (err) {
+          frameBroken++;
+          if (frameBroken >= 1 && source === "webgl") {
+            console.warn("[ocean] WebGL 渲染异常，切换到 2D 备选海洋画面：", err);
+            use2DFallback();
+          } else if (source === "canvas2d") {
+            console.warn("[ocean] 2D 画面渲染异常：", err);
+          }
+        }
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>

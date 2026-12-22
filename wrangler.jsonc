@@ -9,10 +9,11 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": false
+    "run_worker_first": true
   },
   "routes": [
     { "pattern": "xingjunyue.top", "custom_domain": true },
-    { "pattern": "www.xingjunyue.top", "custom_domain": true }
+    { "pattern": "www.xingjunyue.top", "custom_domain": true },
+    { "pattern": "ocean.xingjunyue.top", "custom_domain": true }
   ]
 }
