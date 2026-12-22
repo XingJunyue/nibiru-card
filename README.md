@@ -4,7 +4,7 @@
 深海作品集分站：https://ocean.xingjunyue.top
 
 - `src/`：网站静态文件（index.html、css、js、assets、Service Worker），响应头写在 `src/_headers`
-- `src/ocean/`：ocean.xingjunyue.top 分站（Three.js + GSAP 3D 深海下潜，展示安卓应用与长篇小说；WebGL 不可用时自动切换 2D 海洋画面）
+- `src/ocean/`：ocean.xingjunyue.top 分站（Pexels 实拍日落海面 / 水下光束视频作背景 + GSAP 滚动驱动下潜转场，展示安卓应用与长篇小说；素材来源见 `src/ocean/CREDITS.md`）
 - `worker.js`：Cloudflare Worker 入口，`www` 308 跳转到主域名；`ocean.xingjunyue.top` 的请求映射到 `/ocean/` 下的静态文件；其余直接返回 `src/` 中的文件
 - `wrangler.jsonc`：Worker 配置，绑定 xingjunyue.top、www.xingjunyue.top 和 ocean.xingjunyue.top
 

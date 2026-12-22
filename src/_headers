@@ -12,3 +12,6 @@
   Cache-Control: no-cache, must-revalidate
 /ocean/index.html
   Cache-Control: no-cache, must-revalidate
+
+/ocean/assets/media/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

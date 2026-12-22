@@ -1,18 +1,30 @@
 <!DOCTYPE html>
+<!--
+  OCEAN · 来自尼比鲁 — 深海作品集
+  实拍素材（Pexels License：可免费用于个人与商业项目，无需署名，无水印）：
+  · 海面：Glenn Langhorst — “Waves in Sea Under Moody Sky at Sunset”
+    https://www.pexels.com/video/waves-in-sea-under-moody-sky-at-sunset-9831829/
+  · 水下：JUN HO LEE — “Mesmerizing Underwater Ocean Scene with Sunrays”
+    https://www.pexels.com/video/mesmerizing-underwater-ocean-scene-with-sunrays-34319167/
+  两段视频均截取、缩放到 1080p H.264（Main / yuv420p / faststart），并做首尾交叉淡化以便无缝循环；
+  海报图为同一视频帧。详见同目录 CREDITS.md。
+-->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>来自尼比鲁 · OCEAN — 深海作品集</title>
-  <meta name="description" content="来自尼比鲁的作品分站：一场从日落海面潜入百米深海的 3D 旅程，在海底遇见五款安卓应用与五部长篇小说。" />
-  <meta name="theme-color" content="#0a283d" />
+  <meta name="description" content="来自尼比鲁的作品分站：从日落的海面潜入深海的旅程，在海底遇见五款安卓应用与五部长篇小说。" />
+  <meta name="theme-color" content="#06182a" />
   <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="preload" as="image" href="assets/media/surface-poster.jpg" />
   <style>
     :root {
-      /* Ink & chrome colours are interpolated every frame by JS across the waterline. */
-      --ink: 11, 34, 57;
-      --line: rgba(11, 34, 57, 0.24);
-      --pill-bg: rgba(11, 34, 57, 0.95);
+      /* Crisp white editorial ink everywhere: over the sunset scrim, underwater, and in the deep. */
+      --ink: 250, 252, 255;
+      --line: rgba(250, 252, 255, 0.34);
+      --pill-bg: rgba(5, 20, 36, 0.5);
+      --hero-shadow: 0 2px 26px rgba(3, 15, 28, 0.5), 0 1px 2px rgba(3, 15, 28, 0.42);
       --font-serif: Georgia, "Noto Serif SC", "Songti SC", "Noto Serif CJK SC", "Noto Serif CJK KR", "STSong", "SimSun", serif;
       --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "WenQuanYi Zen Hei", sans-serif;
       --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -22,7 +34,7 @@
 
     html {
       -webkit-text-size-adjust: 100%;
-      background: #0a283d;
+      background: #04121f;
     }
 
     body {
@@ -36,38 +48,130 @@
       text-rendering: optimizeLegibility;
     }
 
-    /* Static fallback while scripts load (or if everything fails). */
-    html.ocean-boot {
-      background: linear-gradient(180deg, #4d86b8 0%, #7eaed4 22%, #b8d7eb 40%, #f3cfa0 58%, #16435f 59%, #0a283d 80%, #06304b 100%);
-      background-attachment: fixed;
-    }
-
-    #canvas-wrap {
+    /* =====================================================================
+       Photographic backdrop — two real-footage clips + optical overlays
+       ===================================================================== */
+    #backdrop {
       position: fixed;
       inset: 0;
       z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: #04121f;
+    }
+
+    .clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      transform-origin: 50% 46%;
+      backface-visibility: hidden;
+      will-change: opacity, transform, filter;
+    }
+    .clip--surface { z-index: 1; visibility: visible; opacity: 1; }
+    .clip--under { z-index: 2; }
+
+    .clip-media {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 46%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
       pointer-events: none;
     }
-    #canvas-wrap canvas { display: block; width: 100%; height: 100%; }
-
-    /* Soft optical meniscus veil, visible only while crossing the waterline. */
-    #entry-veil {
-      position: fixed;
-      inset: 0;
+    .clip-poster { z-index: 0; }
+    .clip-video {
       z-index: 1;
-      pointer-events: none;
       opacity: 0;
-      background: radial-gradient(120% 70% at 50% 46%, rgba(226, 246, 252, 0.36) 0%, rgba(140, 206, 229, 0.16) 42%, rgba(10, 60, 88, 0.22) 100%);
+      transition: opacity 0.9s ease;
+      background: transparent;
+    }
+    .clip.is-live .clip-video { opacity: 1; }
+
+    /* Feathered legibility washes (never a box): soft dark feather from the left edge */
+    .clip-grade {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    #surface-grade {
+      background:
+        linear-gradient(to top, rgba(2, 14, 27, 0.5) 0%, rgba(2, 14, 27, 0.16) 11%, rgba(2, 14, 27, 0) 24%),
+        linear-gradient(97deg, rgba(3, 15, 28, 0.58) 0%, rgba(3, 15, 28, 0.42) 26%, rgba(3, 15, 28, 0.17) 47%, rgba(3, 15, 28, 0) 66%);
+    }
+    #under-grade {
+      background:
+        linear-gradient(to top, rgba(2, 15, 28, 0.44) 0%, rgba(2, 15, 28, 0.12) 11%, rgba(2, 15, 28, 0) 24%),
+        linear-gradient(97deg, rgba(3, 22, 40, 0.54) 0%, rgba(3, 22, 40, 0.36) 27%, rgba(3, 22, 40, 0.11) 49%, rgba(3, 22, 40, 0) 66%);
+    }
+
+    /* Abyssal gradient that deepens over the underwater footage. */
+    #depth-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      opacity: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, #062238 0%, #04192e 32%, #02101f 66%, #010a15 100%);
+      will-change: opacity;
+    }
+
+    /* Floating light motes in the water column. */
+    #motes {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Optical meniscus: soft caustic bloom + a waterline band crossing the viewport. */
+    #entry-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(118% 84% at 50% 47%, rgba(214, 244, 255, 0.36) 0%, rgba(122, 200, 228, 0.17) 40%, rgba(8, 44, 72, 0.16) 100%);
       -webkit-backdrop-filter: blur(0px);
       backdrop-filter: blur(0px);
     }
-
-    #vignette {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
+    #meniscus {
+      position: absolute;
+      left: -6%;
+      right: -6%;
+      top: 0;
+      height: 24vh;
+      z-index: 6;
+      opacity: 0;
       pointer-events: none;
-      background: radial-gradient(120% 92% at 50% 42%, rgba(0, 0, 0, 0) 58%, rgba(4, 22, 38, 0.26) 100%);
+      will-change: transform, opacity;
+      background: linear-gradient(180deg,
+        rgba(7, 40, 64, 0) 0%,
+        rgba(12, 64, 94, 0.32) 35%,
+        rgba(226, 248, 255, 0.7) 50%,
+        rgba(118, 198, 226, 0.34) 59%,
+        rgba(5, 34, 56, 0) 100%);
+      -webkit-filter: blur(9px);
+      filter: blur(9px);
+    }
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      background: radial-gradient(120% 92% at 50% 42%, rgba(0, 0, 0, 0) 56%, rgba(3, 16, 30, 0.3) 100%);
     }
 
     /* ---------------- Top hairline nav ---------------- */
@@ -83,10 +187,22 @@
       gap: 10px;
       padding: max(20px, env(safe-area-inset-top)) clamp(20px, 4.4vw, 64px) 22px;
       color: rgb(var(--ink));
-      text-shadow: 0 1px 16px rgba(6, 26, 44, 0.20);
+      text-shadow: 0 1px 16px rgba(3, 15, 28, 0.42);
       pointer-events: none;
     }
     .nav > * { pointer-events: auto; }
+    /* Soft top feather so scrolling cards slide under the chrome gracefully. */
+    .nav::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: calc(100% + 28px);
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(2, 13, 25, 0.46) 0%, rgba(2, 13, 25, 0.2) 58%, rgba(2, 13, 25, 0) 100%);
+    }
 
     .nav-brand {
       display: inline-flex;
@@ -120,7 +236,7 @@
       font-size: 11.5px;
       font-weight: 500;
       letter-spacing: 0.2em;
-      color: rgba(var(--ink), 0.84);
+      color: rgba(var(--ink), 0.86);
       text-decoration: none;
       white-space: nowrap;
     }
@@ -149,7 +265,7 @@
       padding: 8px 14px 8px 12px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: transparent;
+      background: var(--pill-bg);
       color: rgb(var(--ink));
       font: inherit;
       font-size: 11px;
@@ -157,9 +273,11 @@
       letter-spacing: 0.16em;
       white-space: nowrap;
       cursor: pointer;
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
       transition: background 0.3s ease;
     }
-    .nav-toggle:hover { background: rgba(var(--ink), 0.08); }
+    .nav-toggle:hover { background: rgba(var(--ink), 0.14); }
     .nav-toggle:focus-visible,
     .nav-links a:focus-visible,
     .nav-brand:focus-visible,
@@ -174,7 +292,7 @@
       opacity: 0.72;
       flex: 0 0 auto;
     }
-    .nav-toggle.is-active { background: rgba(var(--ink), 0.14); }
+    .nav-toggle.is-active { background: rgba(var(--ink), 0.16); }
     .nav-toggle.is-active .nav-toggle-dot {
       background: #ffd27d;
       opacity: 1;
@@ -185,7 +303,7 @@
       50% { transform: scale(1.5); opacity: 0.5; }
     }
 
-    /* ---------------- Editorial hero (fixed over the ocean) ---------------- */
+    /* ---------------- Editorial hero (fixed over the sea) ---------------- */
     .hero {
       position: fixed;
       z-index: 4;
@@ -205,7 +323,8 @@
       font-weight: 600;
       letter-spacing: 0.28em;
       text-transform: uppercase;
-      color: rgba(var(--ink), 0.74);
+      color: rgba(var(--ink), 0.8);
+      text-shadow: 0 1px 12px rgba(3, 15, 28, 0.45);
     }
     .hero-eyebrow .sep { opacity: 0.5; }
     .hero-title {
@@ -216,7 +335,7 @@
       line-height: 1.02;
       letter-spacing: 0.01em;
       color: rgb(var(--ink));
-      text-shadow: 0 1px 30px rgba(255, 255, 255, 0.06);
+      text-shadow: var(--hero-shadow);
     }
     .hero-sub {
       margin-top: clamp(18px, 2vw, 26px);
@@ -224,7 +343,8 @@
       font-size: clamp(14px, 1.22vw, 17px);
       line-height: 1.85;
       letter-spacing: 0.04em;
-      color: rgba(var(--ink), 0.8);
+      color: rgba(var(--ink), 0.9);
+      text-shadow: 0 1px 14px rgba(3, 15, 28, 0.5);
     }
     .hero-actions {
       margin-top: clamp(24px, 2.8vw, 38px);
@@ -242,7 +362,7 @@
       gap: 10px;
       min-height: 46px;
       padding: 13px 24px;
-      border: 1px solid var(--line);
+      border: 1px solid rgba(250, 252, 255, 0.42);
       border-radius: 999px;
       background: var(--pill-bg);
       color: #fff;
@@ -252,24 +372,29 @@
       letter-spacing: 0.14em;
       text-decoration: none;
       cursor: pointer;
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(14px) saturate(1.1);
+      backdrop-filter: blur(14px) saturate(1.1);
+      box-shadow: 0 14px 34px -22px rgba(2, 12, 24, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.18);
       transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.4s ease;
     }
-    .cta-pill:hover { transform: translateY(-1px); }
+    .cta-pill:hover { transform: translateY(-1px); background: rgba(5, 20, 36, 0.66); }
     .cta-pill:active { transform: scale(0.97); }
     .cta-pill .arrow { font-size: 15px; transition: transform 0.25s ease; }
     .cta-pill:hover .arrow { transform: translateX(3px); }
 
     .hero-link {
       padding: 10px 2px 7px;
-      border-bottom: 1px solid rgba(var(--ink), 0.3);
-      color: rgba(var(--ink), 0.88);
+      border: 0;
+      border-bottom: 1px solid rgba(var(--ink), 0.34);
+      background: none;
+      color: rgba(var(--ink), 0.92);
       font-size: 12.5px;
       font-weight: 600;
       letter-spacing: 0.12em;
       text-decoration: none;
       white-space: nowrap;
+      text-shadow: 0 1px 12px rgba(3, 15, 28, 0.5);
+      cursor: pointer;
       transition: border-color 0.25s ease;
     }
     .hero-link:hover { border-color: currentColor; }
@@ -286,8 +411,8 @@
       justify-content: space-between;
       gap: 12px;
       padding: 0 clamp(20px, 4.4vw, 64px) max(20px, env(safe-area-inset-bottom));
-      color: rgba(244, 250, 255, 0.9);
-      text-shadow: 0 1px 12px rgba(4, 22, 38, 0.55);
+      color: rgba(244, 250, 255, 0.92);
+      text-shadow: 0 1px 12px rgba(3, 16, 30, 0.55);
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.24em;
@@ -315,7 +440,7 @@
       animation: pulse 2.6s ease-in-out infinite;
     }
     .bb-right { display: inline-flex; align-items: center; gap: 12px; }
-    .bb-sep { width: 1px; height: 10px; background: rgba(255, 255, 255, 0.42); }
+    .bb-sep { width: 1px; height: 10px; background: rgba(255, 255, 255, 0.42); transition: opacity 0.6s ease; }
     .bb-depth {
       min-width: 58px;
       text-align: right;
@@ -361,14 +486,14 @@
       font-weight: 600;
       letter-spacing: 0.26em;
       text-transform: uppercase;
-      color: rgba(var(--ink), 0.68);
+      color: rgba(var(--ink), 0.74);
     }
     .panel-eyebrow::before {
       content: "";
       display: inline-block;
       width: 26px;
       height: 1px;
-      background: rgba(var(--ink), 0.5);
+      background: rgba(var(--ink), 0.54);
       flex: 0 0 auto;
     }
     .panel-title {
@@ -379,13 +504,15 @@
       line-height: 1.14;
       letter-spacing: 0.01em;
       color: rgb(var(--ink));
+      text-shadow: 0 2px 24px rgba(2, 12, 24, 0.35);
     }
     .panel-lead {
       margin-top: 12px;
       font-size: clamp(13.5px, 1.1vw, 15px);
       line-height: 1.8;
       letter-spacing: 0.02em;
-      color: rgba(var(--ink), 0.78);
+      color: rgba(var(--ink), 0.84);
+      text-shadow: 0 1px 14px rgba(2, 12, 24, 0.35);
     }
 
     .card-list { display: grid; gap: 16px; margin-top: clamp(22px, 2.8vw, 36px); }
@@ -400,7 +527,7 @@
       padding: 22px 22px 20px;
       border: 1px solid rgba(214, 240, 251, 0.17);
       border-radius: 22px;
-      background: linear-gradient(180deg, rgba(196, 232, 246, 0.105) 0%, rgba(120, 190, 215, 0.04) 100%);
+      background: linear-gradient(180deg, rgba(15, 40, 64, 0.46) 0%, rgba(6, 21, 38, 0.36) 100%);
       box-shadow: 0 26px 60px -34px rgba(1, 14, 28, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
       -webkit-backdrop-filter: blur(14px) saturate(1.08);
       backdrop-filter: blur(14px) saturate(1.08);
@@ -553,6 +680,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1 !important; transform: none !important; filter: none !important; }
+      .bb-live i::after, .nav-toggle.is-active .nav-toggle-dot { animation: none; }
     }
   </style>
   <noscript>
@@ -563,9 +691,29 @@
   </noscript>
 </head>
 <body>
-  <div id="canvas-wrap" aria-hidden="true"></div>
-  <div id="entry-veil" aria-hidden="true"></div>
-  <div id="vignette" aria-hidden="true"></div>
+  <div id="backdrop" aria-hidden="true">
+    <!-- Real footage · surface (sunset over the open sea) -->
+    <figure class="clip clip--surface" id="clip-surface">
+      <img class="clip-media clip-poster" src="assets/media/surface-poster.jpg" alt="" width="1920" height="1080" decoding="async" fetchpriority="high" />
+      <video class="clip-media clip-video" id="vid-surface" muted loop playsinline preload="auto" autoplay poster="assets/media/surface-poster.jpg" disablepictureinpicture disableremoteplayback tabindex="-1">
+        <source src="assets/media/surface.mp4" type="video/mp4" />
+      </video>
+      <div class="clip-grade" id="surface-grade"></div>
+    </figure>
+    <!-- Real footage · underwater (sunbeams through the surface) -->
+    <figure class="clip clip--under" id="clip-under">
+      <img class="clip-media clip-poster" src="assets/media/under-poster.jpg" alt="" width="1920" height="1080" decoding="async" loading="lazy" />
+      <video class="clip-media clip-video" id="vid-under" muted loop playsinline preload="none" poster="assets/media/under-poster.jpg" disablepictureinpicture disableremoteplayback tabindex="-1">
+        <source src="assets/media/under.mp4" type="video/mp4" />
+      </video>
+      <div class="clip-grade" id="under-grade"></div>
+    </figure>
+    <div id="depth-veil"></div>
+    <canvas id="motes"></canvas>
+    <div id="entry-veil"></div>
+    <div id="meniscus"></div>
+    <div id="vignette"></div>
+  </div>
 
   <header class="nav" aria-label="主导航">
     <a class="nav-brand" href="#top" data-jump="top" aria-label="来自尼比鲁 · OCEAN，回到海面">
@@ -602,7 +750,7 @@
     <span class="bb-live"><i aria-hidden="true"></i>LIVE AT SEA</span>
     <span class="bb-right">
       <span class="bb-scroll" id="scroll-hint">SCROLL TO EXPLORE ↓</span>
-      <span class="bb-sep" aria-hidden="true"></span>
+      <span class="bb-sep" id="bb-sep" aria-hidden="true"></span>
       <span class="bb-depth" id="depth-readout" aria-live="off">0.0 m</span>
     </span>
   </footer>
@@ -800,7 +948,7 @@
         </header>
         <div class="finale-actions reveal">
           <a class="cta-pill" href="https://xingjunyue.top" target="_blank" rel="noopener">返回主站 · xingjunyue.top <span class="arrow" aria-hidden="true">↗</span></a>
-          <button id="top-btn" class="hero-link" type="button" style="background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;">重新上浮 ↑</button>
+          <button id="top-btn" class="hero-link" type="button">重新上浮 ↑</button>
         </div>
         <div class="finale-links reveal">
           <a href="https://github.com/XingJunyue" target="_blank" rel="noopener">GitHub @XingJunyue ↗</a>
@@ -810,7 +958,6 @@
     </section>
   </main>
 
-  <script src="vendor/three.min.js"></script>
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script>
@@ -818,18 +965,38 @@
       "use strict";
 
       var root = document.documentElement;
-      var wrap = document.getElementById("canvas-wrap");
       var heroEl = document.getElementById("hero");
       var depthReadout = document.getElementById("depth-readout");
       var entryVeil = document.getElementById("entry-veil");
+      var meniscus = document.getElementById("meniscus");
+      var depthVeil = document.getElementById("depth-veil");
+      var motesCanvas = document.getElementById("motes");
       var scrollHint = document.getElementById("scroll-hint");
+      var bbSep = document.getElementById("bb-sep");
       var autoBtn = document.getElementById("auto-dive-btn");
       var autoLabel = document.getElementById("auto-dive-label");
       var startCta = document.getElementById("start-dive-cta");
       var topBtn = document.getElementById("top-btn");
 
-      var ENTRY_P = 0.20;
+      var clipSurface = document.getElementById("clip-surface");
+      var clipUnder = document.getElementById("clip-under");
+      var vidSurface = document.getElementById("vid-surface");
+      var vidUnder = document.getElementById("vid-under");
+
+      // Scroll timeline anchors (fraction of total scroll progress)
+      var ENTRY_START = 0.200;   // waterline reached
+      var ENTRY_MID = 0.250;     // optical meniscus crossing
+      var ENTRY_END = 0.300;     // fully underwater
+      var DEEP_START = 0.430;    // abyssal gradient begins to close in
+      var DEEP_FULL = 0.600;     // deep ocean fully veiled (before the first app cards settle)
+      var HERO_FADE_A = 0.44;
+      var HERO_FADE_B = 0.505;
       var MAX_METERS = 120;
+
+      var reduceMotion = false;
+      try {
+        reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch (_) {}
 
       function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
       function lerp(a, b, k) { return a + (b - a) * k; }
@@ -838,8 +1005,8 @@
         return k * k * (3 - 2 * k);
       }
       function depthAt(p) {
-        if (p <= ENTRY_P) return 0;
-        var k = clamp((p - ENTRY_P) / (1 - ENTRY_P), 0, 1);
+        if (p <= ENTRY_START) return 0;
+        var k = clamp((p - ENTRY_START) / (1 - ENTRY_START), 0, 1);
         return -MAX_METERS * Math.pow(k, 1.35);
       }
       function seeded(seed) {
@@ -850,41 +1017,259 @@
         };
       }
 
-      root.classList.add("ocean-boot");
+      root.dataset.oceanMedia = reduceMotion ? "still" : "video";
 
-      if (window.gsap && window.ScrollTrigger) {
-        gsap.registerPlugin(ScrollTrigger);
+      // ---------------------------------------------------------------------
+      //  Real-footage playback (muted, inline, loop) — poster stays if blocked
+      // ---------------------------------------------------------------------
+      function markLive(ev) {
+        var clip = ev.currentTarget.parentNode;
+        if (clip && clip.classList) clip.classList.add("is-live");
+        root.dataset.oceanMedia = "playing";
       }
+      function tryPlay(video) {
+        if (!video || reduceMotion) return;
+        try { video.muted = true; } catch (_) {}
+        var pr = video.play();
+        if (pr && pr.catch) pr.catch(function () { /* keep the poster frame */ });
+      }
+      vidSurface.addEventListener("playing", markLive);
+      vidUnder.addEventListener("playing", markLive);
+      vidSurface.addEventListener("canplay", function () { tryPlay(vidSurface); });
 
-      // ---------------- GSAP scroll-linked dive state ----------------
-      var diveState = { progress: 0 };
-      gsap.to(diveState, {
-        progress: 1,
-        ease: "none",
-        scrollTrigger: {
-          trigger: "#scroll-track",
-          start: "top top",
-          end: "bottom bottom",
-          scrub: 0.7
+      var underBooted = false;
+      function bootUnder() {
+        if (underBooted || reduceMotion) return;
+        underBooted = true;
+        try {
+          vidUnder.preload = "auto";
+          vidUnder.load();
+        } catch (_) {}
+        tryPlay(vidUnder);
+      }
+      function kickAutoplay() {
+        tryPlay(vidSurface);
+        if (underBooted) tryPlay(vidUnder);
+      }
+      tryPlay(vidSurface);
+      window.addEventListener("load", function () {
+        tryPlay(vidSurface);
+        bootUnder();
+      });
+      ["touchstart", "pointerdown", "keydown"].forEach(function (evt) {
+        window.addEventListener(evt, kickAutoplay, { passive: true, once: true });
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          try { vidSurface.pause(); vidUnder.pause(); } catch (_) {}
+        } else {
+          kickAutoplay();
         }
       });
 
-      // Reveal panels / cards as they enter the viewport.
-      gsap.utils.toArray(".reveal").forEach(function (el, i) {
-        gsap.to(el, {
-          opacity: 1,
-          y: 0,
-          filter: "blur(0px)",
-          duration: 1.0,
-          ease: "power3.out",
-          delay: (i % 4) * 0.05,
+      // ---------------------------------------------------------------------
+      //  GSAP ScrollTrigger drives dive progress 0 → 1 (manual fallback)
+      // ---------------------------------------------------------------------
+      var diveState = { progress: 0 };
+      var useGsap = !!(window.gsap && window.ScrollTrigger);
+      if (useGsap) {
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.to(diveState, {
+          progress: 1,
+          ease: "none",
           scrollTrigger: {
-            trigger: el,
-            start: "top 80%",
-            toggleActions: "play none none reverse"
+            trigger: "#scroll-track",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.7
           }
         });
+      } else {
+        var readProgress = function () {
+          var max = Math.max(1, root.scrollHeight - window.innerHeight);
+          return clamp(window.scrollY / max, 0, 1);
+        };
+        var onScroll = function () { diveState.progress = readProgress(); };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onScroll);
+        onScroll();
+      }
+
+      // Reveal panels / cards as they enter the viewport.
+      if (useGsap) {
+        gsap.utils.toArray(".reveal").forEach(function (el, i) {
+          gsap.to(el, {
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            duration: 1.0,
+            ease: "power3.out",
+            delay: (i % 4) * 0.05,
+            scrollTrigger: {
+              trigger: el,
+              start: "top 80%",
+              toggleActions: "play none none reverse"
+            }
+          });
+        });
+        window.addEventListener("load", function () {
+          if (window.ScrollTrigger) ScrollTrigger.refresh();
+        });
+      }
+
+      // ---------------------------------------------------------------------
+      //  Light motes canvas (tiny drifting particles in the water column)
+      // ---------------------------------------------------------------------
+      var moteCtx = null;
+      var motes = [];
+      var moteW = 0, moteH = 0;
+      (function initMotes() {
+        try {
+          moteCtx = motesCanvas.getContext("2d");
+        } catch (_) { moteCtx = null; }
+        if (!moteCtx) return;
+        var rnd = seeded(20261222);
+        for (var i = 0; i < 54; i++) {
+          motes.push({
+            x: rnd(), y: rnd(),
+            r: 0.7 + rnd() * 1.8,
+            vy: 0.006 + rnd() * 0.016,
+            sway: 0.00018 + rnd() * 0.0003,
+            tw: 0.5 + rnd() * 1.5,
+            ph: rnd() * Math.PI * 2,
+            warm: rnd() < 0.3
+          });
+        }
+        function sizeCanvas() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          moteW = Math.max(1, window.innerWidth);
+          moteH = Math.max(1, window.innerHeight);
+          motesCanvas.width = Math.round(moteW * dpr);
+          motesCanvas.height = Math.round(moteH * dpr);
+          moteCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        sizeCanvas();
+        window.addEventListener("resize", sizeCanvas);
+      })();
+      var motesAlpha = 0;
+      var motesCleared = true;
+      function drawMotes(t, dt) {
+        if (!moteCtx) return;
+        if (motesAlpha <= 0.012) {
+          if (!motesCleared) { moteCtx.clearRect(0, 0, moteW, moteH); motesCleared = true; }
+          return;
+        }
+        motesCleared = false;
+        moteCtx.clearRect(0, 0, moteW, moteH);
+        for (var i = 0; i < motes.length; i++) {
+          var m = motes[i];
+          m.y -= m.vy * dt;
+          m.x += Math.sin(t * 0.32 + m.ph) * m.sway * dt * 60;
+          if (m.y < -0.03) { m.y = 1.03; }
+          if (m.x < -0.03) m.x = 1.03;
+          else if (m.x > 1.03) m.x = -0.03;
+          var twinkle = 0.5 + 0.5 * Math.sin(t * m.tw + m.ph);
+          var a = motesAlpha * (0.22 + 0.78 * twinkle * twinkle);
+          var px = m.x * moteW;
+          var py = m.y * moteH;
+          var rr = m.r * 3.4;
+          var g = moteCtx.createRadialGradient(px, py, 0, px, py, rr);
+          var rgb = m.warm ? "255, 236, 208" : "204, 236, 255";
+          g.addColorStop(0, "rgba(" + rgb + "," + (a * 0.85).toFixed(3) + ")");
+          g.addColorStop(0.35, "rgba(" + rgb + "," + (a * 0.38).toFixed(3) + ")");
+          g.addColorStop(1, "rgba(" + rgb + ",0)");
+          moteCtx.fillStyle = g;
+          moteCtx.beginPath();
+          moteCtx.arc(px, py, rr, 0, Math.PI * 2);
+          moteCtx.fill();
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      //  Scroll-linked backdrop: parallax, water entry, abyssal veil, chrome
+      // ---------------------------------------------------------------------
+      var viewportH = Math.max(1, window.innerHeight);
+      window.addEventListener("resize", function () {
+        viewportH = Math.max(1, window.innerHeight);
       });
+
+      function updateBackdrop(p) {
+        if (reduceMotion) {
+          // Still posters only: simple two-state swap, no parallax, blur or motes.
+          var showUnder = p >= ENTRY_MID;
+          clipSurface.style.opacity = showUnder ? "0" : "1";
+          clipSurface.style.visibility = showUnder ? "hidden" : "visible";
+          clipUnder.style.opacity = showUnder ? "1" : "0";
+          clipUnder.style.visibility = showUnder ? "visible" : "hidden";
+          depthVeil.style.opacity = (smoothstep(DEEP_START, DEEP_FULL, p) * 0.93).toFixed(3);
+          enterVeilUpdate(0);
+          return;
+        }
+        // Surface clip: slow push-in across the surface, then sink, blur and dissolve.
+        var kS = smoothstep(0, ENTRY_START, p);
+        var e = smoothstep(ENTRY_START, ENTRY_END, p);
+        var sScale = 1.035 + 0.05 * kS + 0.22 * e;
+        var sY = -(1.0 * kS + 4.5 * e);
+        var sBlur = 6.5 * e;
+        var sOp = 1 - smoothstep(0.212, 0.292, p);
+        clipSurface.style.transform = "translate3d(0," + sY.toFixed(2) + "%," + "0) scale(" + sScale.toFixed(4) + ")";
+        clipSurface.style.filter = sBlur > 0.08 ? "blur(" + sBlur.toFixed(2) + "px)" : "";
+        clipSurface.style.opacity = sOp.toFixed(3);
+        clipSurface.style.visibility = sOp < 0.012 ? "hidden" : "visible";
+
+        // Underwater clip: arrives zoomed & soft, settles, then drifts as we deepen.
+        var uIn = smoothstep(0.204, ENTRY_END, p);
+        var uDeep = smoothstep(ENTRY_END, 1, p);
+        var uScale = 1.17 - 0.17 * uIn + 0.11 * uDeep;
+        var uY = (1 - uIn) * 3.4 - uDeep * 3.4;
+        var uBlur = (1 - uIn) * 7.0;
+        clipUnder.style.opacity = uIn.toFixed(3);
+        clipUnder.style.visibility = uIn < 0.002 ? "hidden" : "visible";
+        clipUnder.style.transform = "translate3d(0," + uY.toFixed(2) + "%," + "0) scale(" + uScale.toFixed(4) + ")";
+        clipUnder.style.filter = uBlur > 0.08 ? "blur(" + uBlur.toFixed(2) + "px)" : "";
+
+        // Optical meniscus (bell curve centred on the waterline crossing)
+        var bell = Math.max(0, 1 - Math.abs(p - ENTRY_MID) / 0.056);
+        var bellK = bell * bell * (3 - 2 * bell);
+        var lineK = smoothstep(ENTRY_START - 0.004, ENTRY_END + 0.004, p);
+        var lineY = lerp(viewportH * 1.0, -viewportH * 0.3, lineK);
+        meniscus.style.transform = "translate3d(0," + lineY.toFixed(1) + "px,0)";
+        meniscus.style.opacity = (bellK * 0.85).toFixed(3);
+        enterVeilUpdate(bellK);
+
+        // Abyssal gradient deepening over the underwater footage
+        var deep = smoothstep(DEEP_START, DEEP_FULL, p);
+        depthVeil.style.opacity = (deep * 0.93).toFixed(3);
+
+        // Motes fade in as we go under, then thin out in the deep
+        motesAlpha = smoothstep(0.235, 0.33, p) * (1 - 0.72 * smoothstep(0.6, 0.84, p));
+        motesCanvas.style.opacity = motesAlpha.toFixed(3);
+      }
+
+      function enterVeilUpdate(bellK) {
+        entryVeil.style.opacity = (bellK * 0.94).toFixed(3);
+        var b = (bellK * 4.2).toFixed(2) + "px";
+        entryVeil.style.webkitBackdropFilter = "blur(" + b + ")";
+        entryVeil.style.backdropFilter = "blur(" + b + ")";
+      }
+
+      function updateChrome(p) {
+        // Hero copy stays fixed and crisp until the app cards surface, then recedes.
+        var heroFade = 1 - smoothstep(HERO_FADE_A, HERO_FADE_B, p);
+        heroEl.style.opacity = heroFade.toFixed(3);
+        heroEl.style.transform = "translate3d(0," + (-(1 - heroFade) * 26).toFixed(2) + "px,0)";
+        heroEl.style.visibility = heroFade < 0.02 ? "hidden" : "visible";
+        heroEl.style.pointerEvents = heroFade < 0.35 ? "none" : "visible";
+
+        // Depth readout
+        var m = depthAt(p);
+        depthReadout.textContent = m <= -0.05 ? "-" + Math.abs(m).toFixed(1) + " m" : "0.0 m";
+
+        // Scroll hint (and its hairline) recede once the dive begins
+        var hintOp = p < 0.012 ? "1" : "0";
+        scrollHint.style.opacity = hintOp;
+        bbSep.style.opacity = hintOp;
+      }
 
       // ---------------- Auto dive ----------------
       var autoDiving = false;
@@ -907,22 +1292,30 @@
         autoBtn.classList.add("is-active");
         autoBtn.setAttribute("aria-pressed", "true");
         autoLabel.textContent = "暂停下潜";
-        var obj = { y: window.scrollY };
-        var remaining = Math.max(0.02, (maxScroll - obj.y) / maxScroll);
-        autoTween = gsap.to(obj, {
-          y: maxScroll,
-          duration: 32 * remaining,
-          ease: "power1.inOut",
-          onUpdate: function () { window.scrollTo(0, obj.y); },
-          onComplete: stopAutoDive
-        });
+        if (useGsap) {
+          var obj = { y: window.scrollY };
+          var remaining = Math.max(0.02, (maxScroll - obj.y) / maxScroll);
+          autoTween = gsap.to(obj, {
+            y: maxScroll,
+            duration: 32 * remaining,
+            ease: "power1.inOut",
+            onUpdate: function () { window.scrollTo(0, obj.y); },
+            onComplete: stopAutoDive
+          });
+        } else {
+          window.scrollTo({ top: maxScroll, behavior: "smooth" });
+          stopAutoDive();
+        }
       }
 
       autoBtn.addEventListener("click", function () {
         if (autoDiving) stopAutoDive();
         else startAutoDive();
       });
-      startCta.addEventListener("click", function () { startAutoDive(); });
+      startCta.addEventListener("click", function () {
+        bootUnder();
+        startAutoDive();
+      });
       topBtn.addEventListener("click", function () {
         stopAutoDive();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -949,1126 +1342,25 @@
         });
       });
 
-      // ---------------- Chrome that adapts to the waterline ----------------
-      function rgbTriple(c) {
-        return Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]);
-      }
-
-      function updateChrome(p) {
-        // 0 = sunlit surface (deep navy ink), 1 = underwater (crisp white ink)
-        var sub = smoothstep(0.182, 0.226, p);
-        var ink = [lerp(11, 246, sub), lerp(34, 251, sub), lerp(57, 255, sub)];
-        root.style.setProperty("--ink", rgbTriple(ink));
-        root.style.setProperty("--line", "rgba(" + rgbTriple(ink) + "," + lerp(0.24, 0.36, sub).toFixed(3) + ")");
-        var pb = [lerp(11, 255, sub), lerp(34, 255, sub), lerp(57, 255, sub)];
-        var pa = lerp(0.95, 0.14, sub);
-        root.style.setProperty("--pill-bg", "rgba(" + rgbTriple(pb) + "," + pa.toFixed(3) + ")");
-
-        // Hero copy fades away as the cards begin to surface.
-        var heroFade = 1 - smoothstep(0.455, 0.535, p);
-        heroEl.style.opacity = heroFade.toFixed(3);
-        heroEl.style.transform = "translate3d(0," + (-(1 - heroFade) * 26).toFixed(2) + "px,0)";
-        heroEl.style.visibility = heroFade < 0.02 ? "hidden" : "visible";
-        heroEl.style.pointerEvents = heroFade < 0.35 ? "none" : "";
-
-        // Depth readout
-        var m = depthAt(p);
-        depthReadout.textContent = m <= -0.05 ? "-" + Math.abs(m).toFixed(1) + " m" : "0.0 m";
-
-        // Scroll hint recedes once the dive begins
-        scrollHint.style.opacity = p < 0.012 ? "1" : "0";
-
-        // Soft optical meniscus while crossing the surface
-        var entryK = Math.max(0, 1 - Math.abs(p - ENTRY_P) / 0.024);
-        entryVeil.style.opacity = (entryK * 0.9).toFixed(3);
-        var blurPx = (entryK * 7).toFixed(2);
-        entryVeil.style.backdropFilter = "blur(" + blurPx + "px)";
-        entryVeil.style.webkitBackdropFilter = "blur(" + blurPx + "px)";
-      }
-      updateChrome(0);
-
-      // =====================================================================
-      //  WebGL scene: procedural GLSL sunset sky + Gerstner ocean + undersea
-      // =====================================================================
-      function createWebGLScene() {
-        var renderer = null;
-        var SUN = new THREE.Vector3(0.30, 0.065, -1.0).normalize();
-        var sunAz = Math.atan2(SUN.x, -SUN.z);
-        var HIGH_EL = 0.80; // rad, elevation of the refracted sun seen from below (~46°)
-        var SUN_HIGH = new THREE.Vector3(
-          Math.sin(sunAz) * Math.cos(HIGH_EL),
-          Math.sin(HIGH_EL),
-          -Math.cos(sunAz) * Math.cos(HIGH_EL)
-        ).normalize();
-        // Raw display-space water colours (linear colour management disabled for these uniforms)
-        var DEEP_FAR = new THREE.Color().setRGB(0.031, 0.212, 0.314, THREE.LinearSRGBColorSpace);   // #083650
-        var DEEP_NEAR = new THREE.Color().setRGB(0.066, 0.335, 0.465, THREE.LinearSRGBColorSpace);  // #115678
-        var DEEP = DEEP_NEAR.clone();
-
-        var scene = new THREE.Scene();
-        var camera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 1600);
-
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-        if (!renderer || !renderer.getContext()) throw new Error("WebGL context unavailable");
-        renderer.setClearColor(0x0a283d, 1);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.autoClear = false;
-
-        // ---------- shared GLSL ----------
-        var GLSL_COMMON = [
-          "uniform vec3 uSunDir;",
-          "float hash12(vec2 p) {",
-          "  vec3 p3 = fract(vec3(p.xyx) * 0.1031);",
-          "  p3 += dot(p3, p3.yzx + 33.33);",
-          "  return fract((p3.x + p3.y) * p3.z);",
-          "}",
-          "float vnoise(vec2 p) {",
-          "  vec2 i = floor(p);",
-          "  vec2 f = fract(p);",
-          "  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);",
-          "  float a = hash12(i);",
-          "  float b = hash12(i + vec2(1.0, 0.0));",
-          "  float c = hash12(i + vec2(0.0, 1.0));",
-          "  float d = hash12(i + vec2(1.0, 1.0));",
-          "  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);",
-          "}",
-          "float fbm3(vec2 p) {",
-          "  float s = 0.0;",
-          "  float a = 0.5;",
-          "  for (int i = 0; i < 3; i++) {",
-          "    s += a * vnoise(p);",
-          "    p = mat2(0.80, -0.60, 0.60, 0.80) * p * 2.03 + vec2(11.3, 5.7);",
-          "    a *= 0.5;",
-          "  }",
-          "  return s;",
-          "}",
-          "float fbm4(vec2 p) {",
-          "  float s = 0.0;",
-          "  float a = 0.5;",
-          "  for (int i = 0; i < 4; i++) {",
-          "    s += a * vnoise(p);",
-          "    p = mat2(0.80, -0.60, 0.60, 0.80) * p * 2.03 + vec2(11.3, 5.7);",
-          "    a *= 0.5;",
-          "  }",
-          "  return s;",
-          "}",
-          "float sunAzimuth(vec3 d) {",
-          "  vec2 a = normalize(d.xz + vec2(0.0001, 0.0001));",
-          "  vec2 b = normalize(uSunDir.xz + vec2(0.0001, 0.0001));",
-          "  return max(dot(a, b), 0.0);",
-          "}",
-          "vec3 horizonHaze(float sa) {",
-          "  return mix(vec3(0.76, 0.83, 0.88), vec3(0.985, 0.75, 0.49), smoothstep(0.0, 0.9, pow(sa, 1.3)));",
-          "}"
-        ].join("\n");
-
-        // ---------- Sky dome ----------
-        var SKY_VERT = [
-          "precision mediump float;",
-          "varying vec3 vWorldPos;",
-          "void main() {",
-          "  vec4 wp = modelMatrix * vec4(position, 1.0);",
-          "  vWorldPos = wp.xyz;",
-          "  gl_Position = projectionMatrix * viewMatrix * wp;",
-          "}"
-        ].join("\n");
-
-        var SKY_FRAG = [
-          "precision mediump float;",
-          "uniform float uTime;",
-          "uniform float uSubmerge;",
-          "uniform vec3 uDeep;",
-          "varying vec3 vWorldPos;",
-          GLSL_COMMON,
-          "void main() {",
-          "  vec3 d = normalize(vWorldPos - cameraPosition);",
-          "  float h = clamp(d.y, 0.0, 1.0);",
-          "  float sa = sunAzimuth(d);",
-          "  float ang = acos(clamp(dot(d, uSunDir), -1.0, 1.0));",
-          "",
-          "  // ----- above-water sunset sky -----",
-          "  vec3 horCol = horizonHaze(sa);",
-          "  vec3 midCol = vec3(0.353, 0.576, 0.761);",   // #5a93c2
-          "  vec3 zenCol = vec3(0.235, 0.447, 0.659);",   // #3c72a8
-          "  vec3 sky = mix(vec3(0.722, 0.843, 0.922), midCol, smoothstep(0.0, 0.20, h));", // #b8d7eb -> #5a93c2
-          "  sky = mix(sky, zenCol, smoothstep(0.16, 0.82, h));",
-          "  sky = mix(sky, horCol, exp(-h * 7.0) * 0.86);",
-          "  sky = mix(sky, vec3(1.0, 0.78, 0.48), exp(-h * 5.0) * pow(sa, 4.0) * 0.40);",
-          "",
-          "  // sun halo + disc near the horizon",
-          "  vec3 sunWarm = vec3(1.0, 0.80, 0.52);",
-          "  sky += sunWarm * (exp(-ang * 4.5) * 0.22 + exp(-ang * 13.0) * 0.45 + exp(-ang * 46.0) * 1.15);",
-          "  sky = mix(sky, vec3(1.0, 0.985, 0.92), 1.0 - smoothstep(0.022, 0.036, ang));",
-          "",
-          "  // wispy multi-octave clouds on a perspective plane",
-          "  vec2 cuv = d.xz / (max(d.y, 0.0) + 0.11) * 1.5 + vec2(2.6, 1.0) + vec2(uTime * 0.0035, uTime * 0.0012);",
-          "  float warp = vnoise(cuv * 0.7 + 4.0);",
-          "  float n = fbm4(cuv * 0.95 + vec2(warp * 0.9, warp * 0.5));",
-          "  float nDet = fbm3(cuv * 4.2 + vec2(uTime * 0.016, 0.0) + warp);",
-          "  float field = n * 0.72 + nDet * 0.28;",
-          "  float cover = smoothstep(0.46, 0.58, field);",
-          "  vec2 suv = d.xz / (max(d.y, 0.0) + 0.16) * vec2(1.15, 3.4) + vec2(0.4 + uTime * 0.008, 3.7);",
-          "  float wisp = smoothstep(0.50, 0.76, fbm3(suv)) * 0.5;",
-          "  float cov = clamp(cover + wisp * (1.0 - cover), 0.0, 1.0);",
-          "",
-          "  float low = 1.0 - smoothstep(0.03, 0.42, d.y);",
-          "  float sunProx = exp(-ang * 2.3);",
-          "  float thick = smoothstep(0.55, 0.85, field);",
-          "  vec3 warmA = vec3(0.965, 0.705, 0.435);",
-          "  vec3 warmB = vec3(0.995, 0.878, 0.655);",
-          "  vec3 coolA = vec3(0.60, 0.69, 0.82);",
-          "  vec3 coolB = vec3(0.90, 0.88, 0.91);",
-          "  vec3 lit = mix(warmB, warmA, thick * 0.62);",
-          "  vec3 shade = mix(coolA, coolB, 0.42 + 0.3 * nDet);",
-          "  float warmK = clamp(sunProx * 1.0 + low * 0.82 - thick * 0.06, 0.0, 1.0);",
-          "  vec3 ccol = mix(shade, lit, warmK);",
-          "  ccol += vec3(1.0, 0.90, 0.72) * exp(-ang * 6.5) * 0.45;",
-          "  float fadeH = smoothstep(0.0, 0.05, d.y);",
-          "  sky = mix(sky, ccol, cov * 0.9 * fadeH);",
-          "  if (d.y < 0.0) sky = horCol;",
-          "",
-          "  // ----- underwater backdrop -----",
-          "  vec3 uwTop = vec3(0.075, 0.360, 0.505);",
-          "  vec3 uwMid = vec3(0.045, 0.280, 0.420);",
-          "  vec3 uw = mix(uwMid, uwTop, smoothstep(0.05, 0.85, d.y));",
-          "  uw = mix(uDeep, uw, smoothstep(0.06, 0.50, d.y));",
-          "  uw += vec3(0.05, 0.14, 0.17) * pow(sa, 2.0) * exp(-abs(d.y) * 3.5) * smoothstep(0.10, 0.45, d.y);",
-          "",
-          "  vec3 col = mix(sky, uw, uSubmerge);",
-          "  col = col / (1.0 + max(col - 1.04, 0.0) * 0.55);",
-          "  gl_FragColor = vec4(col, 1.0);",
-          "}"
-        ].join("\n");
-
-        var skyMat = new THREE.ShaderMaterial({
-          vertexShader: SKY_VERT,
-          fragmentShader: SKY_FRAG,
-          uniforms: {
-            uTime: { value: 0 },
-            uSubmerge: { value: 0 },
-            uSunDir: { value: SUN },
-            uDeep: { value: DEEP }
-          },
-          side: THREE.BackSide,
-          depthTest: false,
-          depthWrite: false
-        });
-        var skyMesh = new THREE.Mesh(new THREE.SphereGeometry(620, 48, 28), skyMat);
-        skyMesh.renderOrder = -10;
-        skyMesh.frustumCulled = false;
-        scene.add(skyMesh);
-
-        // ---------- Ocean surface (Gerstner + FBM fragment normals) ----------
-        var OCEAN_VERT = [
-          "precision mediump float;",
-          "uniform float uTime;",
-          "varying vec3 vWorldPos;",
-          "varying vec3 vNormalW;",
-          "varying float vHeight;",
-          "vec3 gerstner(vec2 p, vec2 dir, float wl, float amp, float speed, float t, inout vec3 nrm) {",
-          "  float k = 6.2831853 / wl;",
-          "  float c = sqrt(9.81 / k) * speed;",
-          "  float f = k * (dot(dir, p) - c * t);",
-          "  float cf = cos(f);",
-          "  float sf = sin(f);",
-          "  float q = 0.52;",
-          "  float wa = k * amp;",
-          "  nrm.x -= dir.x * wa * cf;",
-          "  nrm.z -= dir.y * wa * cf;",
-          "  nrm.y -= q * wa * sf;",
-          "  return vec3(dir.x * q * amp * cf, amp * sf, dir.y * q * amp * cf);",
-          "}",
-          "void main() {",
-          "  vec3 p = position;",
-          "  vec2 xz = p.xz;",
-          "  vec3 nrm = vec3(0.0, 1.0, 0.0);",
-          "  vec3 disp = vec3(0.0);",
-          "  disp += gerstner(xz, normalize(vec2(0.86, 0.51)), 54.0, 0.40, 0.55, uTime, nrm);",
-          "  disp += gerstner(xz, normalize(vec2(-0.36, 0.93)), 32.0, 0.24, 0.62, uTime, nrm);",
-          "  disp += gerstner(xz, normalize(vec2(0.62, -0.78)), 18.0, 0.115, 0.75, uTime, nrm);",
-          "  disp += gerstner(xz, normalize(vec2(-0.78, -0.62)), 9.5, 0.05, 0.9, uTime, nrm);",
-          "  p += disp;",
-          "  vHeight = disp.y;",
-          "  vNormalW = normalize(nrm);",
-          "  vec4 wp = modelMatrix * vec4(p, 1.0);",
-          "  vWorldPos = wp.xyz;",
-          "  gl_Position = projectionMatrix * viewMatrix * wp;",
-          "}"
-        ].join("\n");
-
-        var OCEAN_FRAG = [
-          "precision mediump float;",
-          "uniform float uTime;",
-          "uniform float uSubmerge;",
-          "uniform float uDepth;",
-          "uniform vec3 uSunHigh;",
-          "uniform vec3 uDeep;",
-          "varying vec3 vWorldPos;",
-          "varying vec3 vNormalW;",
-          "varying float vHeight;",
-          GLSL_COMMON,
-          "vec2 rippleGrad(vec2 p, float t) {",
-          "  vec2 g = vec2(0.0);",
-          "  vec2 d1 = normalize(vec2(0.86, 0.51));",
-          "  vec2 d2 = normalize(vec2(0.55, 0.83));",
-          "  vec2 d3 = normalize(vec2(-0.30, 0.95));",
-          "  vec2 d4 = normalize(vec2(0.95, -0.30));",
-          "  g += d1 * cos(dot(p, d1) * 1.35 + t * 1.9) * 0.085;",
-          "  g += d2 * cos(dot(p, d2) * 2.10 - t * 2.4) * 0.075;",
-          "  g += d3 * cos(dot(p, d3) * 3.35 + t * 3.1) * 0.055;",
-          "  g += d4 * cos(dot(p, d4) * 5.20 - t * 3.9) * 0.045;",
-          "  float e = 0.35;",
-          "  vec2 q = p * 0.55 + vec2(t * 0.10, t * 0.06);",
-          "  float n0 = fbm3(q);",
-          "  float nx = fbm3(q + vec2(e * 0.55, 0.0));",
-          "  float nz = fbm3(q + vec2(0.0, e * 0.55));",
-          "  g += vec2(nx - n0, nz - n0) / e * 1.15;",
-          "  return g;",
-          "}",
-          "vec3 skyReflect(vec3 d) {",
-          "  float h = clamp(d.y, 0.0, 1.0);",
-          "  float sr = sunAzimuth(d);",
-          "  vec3 hor = mix(vec3(0.52, 0.64, 0.75), vec3(0.99, 0.80, 0.52), smoothstep(0.0, 1.0, pow(sr, 2.2)));",
-          "  vec3 c = mix(hor, vec3(0.42, 0.63, 0.81), smoothstep(0.02, 0.22, h));",
-          "  c = mix(c, vec3(0.29, 0.49, 0.70), smoothstep(0.20, 0.70, h));",
-          "  float s = max(dot(d, uSunDir), 0.0);",
-          "  c += vec3(1.0, 0.80, 0.52) * pow(s, 10.0) * 0.6;",
-          "  c += vec3(1.0, 0.94, 0.80) * pow(s, 220.0) * 2.6;",
-          "  return c;",
-          "}",
-          "void main() {",
-          "  vec3 toCam = cameraPosition - vWorldPos;",
-          "  float dist = length(toCam);",
-          "  vec3 V = toCam / dist;",
-          "  float sa = sunAzimuth(toCam);",
-          "  vec2 g = rippleGrad(vWorldPos.xz, uTime);",
-          "  float fade = 1.0 / (1.0 + dist * 0.018);",
-          "  g *= mix(0.22, 1.0, clamp(fade * 1.6, 0.0, 1.0));",
-          "",
-          "  if (gl_FrontFacing) {",
-          "    // ================= ABOVE WATER =================",
-          "    vec3 N = normalize(vNormalW + vec3(-g.x, 0.0, -g.y));",
-          "    N.y = max(N.y, 0.06);",
-          "    N = normalize(N);",
-          "    float ndv = max(dot(N, V), 0.0);",
-          "    float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);",
-          "    vec3 R = reflect(-V, N);",
-          "    R.y = abs(R.y) + 0.015;",
-          "    R = normalize(R);",
-          "    vec3 refl = skyReflect(R);",
-          "    float crest = clamp(vHeight * 0.85 + 0.42, 0.0, 1.0);",
-          "    vec3 body = mix(vec3(0.039, 0.157, 0.239), vec3(0.082, 0.290, 0.400), crest);", // #0a283d -> #154a66
-          "    float sss = smoothstep(0.1, 0.85, vHeight);",
-          "    body += vec3(0.030, 0.150, 0.175) * sss * 0.55;",
-          "    vec3 col = mix(body, refl, clamp(fres, 0.0, 1.0));",
-          "    vec3 H = normalize(V + uSunDir);",
-          "    float ndh = max(dot(N, H), 0.0);",
-          "    float a = 0.042;",
-          "    float a2 = a * a;",
-          "    float dd = ndh * ndh * (a2 - 1.0) + 1.0;",
-          "    float D = a2 / (3.14159 * dd * dd);",
-          "    float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);",
-          "    float spec = min(D * Fs * 0.20, 8.0);",
-          "    float sheen = pow(ndh, 220.0) * 0.5 + pow(ndh, 44.0) * 0.06;",
-          "    float spk = vnoise(vWorldPos.xz * 2.6 + uTime * 0.5) * vnoise(vWorldPos.xz * 1.3 - uTime * 0.35);",
-          "    float sparkle = smoothstep(0.42, 0.72, spk) * pow(ndh, 24.0) * 1.2;",
-          "    vec3 sunC = vec3(1.0, 0.83, 0.56);",
-          "    col += sunC * (spec + sheen + sparkle) * (0.35 + 0.65 * fade);",
-          "    vec3 hz = horizonHaze(sa);",
-          "    float hf = smoothstep(35.0, 360.0, dist);",
-          "    col = mix(col, hz, hf * 0.94);",
-          "    gl_FragColor = vec4(col, 1.0);",
-          "  } else {",
-          "    // ================= UNDERWATER (underside of the surface) =================",
-          "    vec3 Rd = -V;", // view ray: camera -> surface point
-          "    float elev = asin(clamp(Rd.y, -1.0, 1.0));",
-          "    float sunA = acos(clamp(dot(Rd, uSunHigh), -1.0, 1.0));",
-          "    // perspective-projected ripple coordinates on the underside of the surface",
-          "    vec2 q = Rd.xz / (max(Rd.y, 0.0) + 0.26);",
-          "    float wxa = vnoise(q * 1.9 + 1.7);",
-          "    float wza = vnoise(q * 1.9 + 9.1);",
-          "    vec2 qb = q * 2.5 + vec2(wxa - 0.5, wza - 0.5) * 1.2 + vec2(uTime * 0.05, 0.0);",
-          "    float r1 = vnoise(qb + vec2(0.0, uTime * 0.16));",
-          "    vec2 qr = vec2(q.x * 0.8 + q.y * 0.6, -q.x * 0.6 + q.y * 0.8);",
-          "    float r2 = vnoise(qr * 5.2 + vec2(3.3 + uTime * 0.22, 1.1 - uTime * 0.18));",
-          "    float ripN = r1 * 0.62 + r2 * 0.38;",
-          "    float ca = 1.0 - abs(vnoise(qb * 3.0 + vec2(5.0, uTime * 0.26)) * 2.0 - 1.0);",
-          "    float ca2 = 1.0 - abs(vnoise(qr * 13.0 + vec2(2.0 - uTime * 0.30, 0.0)) * 2.0 - 1.0);",
-          "    ca = ca * 0.6 + ca2 * 0.4;",
-          "    float big = vnoise(q * 1.05 + vec2(4.2 - uTime * 0.06, -1.3 + uTime * 0.04)) * 0.65 + vnoise(q * 2.1 + vec2(8.0 + uTime * 0.05, 6.0)) * 0.35;",
-          "    float saz = sunAzimuth(Rd);",
-          "    // Snell's window: bright above a ragged threshold that dips toward the sun",
-          "    float elevAdj = elev + 0.24 * pow(saz, 2.2);",
-          "    float wElev = smoothstep(0.26, 0.52, elevAdj);",
-          "    float w = smoothstep(0.42, 0.90, wElev + (ripN - 0.5) * 1.25);",
-          "    // sky refracted through the rippling window",
-          "    vec3 winCol = mix(vec3(0.07, 0.36, 0.56), vec3(0.22, 0.61, 0.84), smoothstep(0.10, 0.62, wElev));",
-          "    winCol = mix(winCol, vec3(0.55, 0.86, 0.96), smoothstep(0.60, 1.0, wElev) * (0.55 + 0.45 * big));",
-          "    winCol *= 0.90 + 0.16 * smoothstep(0.20, 0.85, big);",
-          "    float fil = smoothstep(0.64, 0.98, ca);",
-          "    float central = exp(-sunA * 2.8);",
-          "    winCol += vec3(0.55, 0.84, 0.94) * fil * (0.05 + 0.40 * central);",
-          "    winCol = mix(winCol, vec3(1.0, 0.86, 0.60), clamp(exp(-sunA * 6.0) * 0.80, 0.0, 1.0));",
-          "    winCol += vec3(1.0, 0.93, 0.76) * (exp(-sunA * 16.0) * 0.85 + exp(-sunA * 70.0) * 3.4);",
-          "    // total internal reflection: dark calm mirror with faint rippling sheen",
-          "    vec3 tir = mix(vec3(0.028, 0.150, 0.235), vec3(0.050, 0.230, 0.320), smoothstep(0.30, 0.95, ca) * 0.55 + (1.0 - wElev) * 0.35);",
-          "    vec3 col2 = mix(tir, winCol, w);",
-          "    col2 += vec3(0.34, 0.66, 0.76) * w * (1.0 - w) * 0.16;",
-          "    float fog = 1.0 - exp(-dist * 0.026);",
-          "    col2 = mix(col2, uDeep, clamp(fog * 0.92, 0.0, 0.96));",
-          "    col2 = mix(col2, uDeep, clamp(uDepth * 0.010, 0.0, 0.50));",
-          "    gl_FragColor = vec4(col2, 1.0);",
-          "  }",
-          "}"
-        ].join("\n");
-
-        var oceanGeo = new THREE.PlaneGeometry(840, 760, 200, 180);
-        oceanGeo.rotateX(-Math.PI / 2);
-        oceanGeo.translate(0, 0, -300);
-
-        var oceanMat = new THREE.ShaderMaterial({
-          vertexShader: OCEAN_VERT,
-          fragmentShader: OCEAN_FRAG,
-          uniforms: {
-            uTime: { value: 0 },
-            uSubmerge: { value: 0 },
-            uDepth: { value: 0 },
-            uSunDir: { value: SUN },
-            uSunHigh: { value: SUN_HIGH },
-            uDeep: { value: DEEP }
-          },
-          side: THREE.DoubleSide
-        });
-        var oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-        oceanMesh.frustumCulled = false;
-        scene.add(oceanMesh);
-
-        // ---------- Fullscreen overlay: god rays + entry meniscus shimmer ----------
-        var OVERLAY_VERT = [
-          "precision mediump float;",
-          "varying vec2 vUv;",
-          "void main() {",
-          "  vUv = uv;",
-          "  gl_Position = vec4(position.xy, 0.0, 1.0);",
-          "}"
-        ].join("\n");
-
-        var OVERLAY_FRAG = [
-          "precision mediump float;",
-          "uniform float uTime;",
-          "uniform float uUnder;",
-          "uniform float uEntry;",
-          "uniform float uDepth;",
-          "uniform float uAspect;",
-          "uniform vec2 uSun;",
-          "varying vec2 vUv;",
-          GLSL_COMMON,
-          "void main() {",
-          "  vec3 col = vec3(0.0);",
-          "  if (uUnder > 0.001) {",
-          "    vec2 p = (vUv - uSun) * vec2(uAspect, 1.0);",
-          "    float r = length(p);",
-          "    float ang = atan(p.x, -p.y + 0.0001);",
-          "    float b1 = vnoise(vec2(ang * 2.8 + 10.0, uTime * 0.05));",
-          "    float b2 = vnoise(vec2(ang * 5.6 + 3.0, -uTime * 0.07));",
-          "    float b3 = vnoise(vec2(ang * 10.5, uTime * 0.09));",
-          "    float bn = b1 * 0.62 + b2 * 0.28 + b3 * 0.10;",
-          "    float beams = pow(clamp((bn - 0.34) / 0.50, 0.0, 1.0), 2.6);",
-          "    float fall = exp(-r * 1.45);",
-          "    float core = smoothstep(0.05, 0.26, r);",
-          "    float downMask = 1.0 - smoothstep(-0.02, 0.10, p.y);",
-          "    float ray = beams * fall * core * downMask;",
-          "    vec3 rayCol = mix(vec3(0.46, 0.80, 0.94), vec3(0.90, 0.98, 1.0), exp(-r * 1.8));",
-          "    float depthFade = 1.0 - smoothstep(8.0, 34.0, uDepth);",
-          "    col += rayCol * ray * (0.11 + 0.24 * depthFade) * smoothstep(0.0, 0.3, uUnder);",
-          "  }",
-          "  if (uEntry > 0.01) {",
-          "    vec2 e = vUv * vec2(uAspect, 1.0);",
-          "    float wav = fbm3(vec2(e.x * 5.0, e.y * 13.0 + uTime * 0.7));",
-          "    float wav2 = fbm3(vec2(e.x * 9.0 + 3.0, e.y * 26.0 - uTime * 1.1));",
-          "    float band = smoothstep(0.42, 0.78, wav * 0.7 + wav2 * 0.5);",
-          "    vec3 flash = mix(vec3(0.42, 0.72, 0.82), vec3(0.92, 0.98, 1.0), band);",
-          "    col += flash * band * uEntry * 0.22;",
-          "    col += vec3(0.05, 0.14, 0.18) * uEntry * 0.55;",
-          "  }",
-          "  gl_FragColor = vec4(col, 1.0);",
-          "}"
-        ].join("\n");
-
-        var overlayScene = new THREE.Scene();
-        var overlayCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-        var overlayMat = new THREE.ShaderMaterial({
-          vertexShader: OVERLAY_VERT,
-          fragmentShader: OVERLAY_FRAG,
-          uniforms: {
-            uTime: { value: 0 },
-            uUnder: { value: 0 },
-            uEntry: { value: 0 },
-            uDepth: { value: 0 },
-            uAspect: { value: 1 },
-            uSun: { value: new THREE.Vector2(0.72, 0.28) },
-            uSunDir: { value: SUN }
-          },
-          transparent: true,
-          depthTest: false,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        });
-        var overlayMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), overlayMat);
-        overlayMesh.frustumCulled = false;
-        overlayScene.add(overlayMesh);
-
-        // ---------- Suspended underwater motes ----------
-        var MOTE_N = 150;
-        var rndM = seeded(20261222);
-        var motePos = new Float32Array(MOTE_N * 3);
-        var moteSeed = new Float32Array(MOTE_N);
-        for (var mi = 0; mi < MOTE_N; mi++) {
-          motePos[mi * 3] = (rndM() - 0.5) * 34;
-          motePos[mi * 3 + 1] = (rndM() - 0.5) * 20;
-          motePos[mi * 3 + 2] = (rndM() - 0.5) * 26;
-          moteSeed[mi] = rndM();
-        }
-        var moteGeo = new THREE.BufferGeometry();
-        moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
-        moteGeo.setAttribute("aSeed", new THREE.BufferAttribute(moteSeed, 1));
-        var MOTE_VERT = [
-          "precision mediump float;",
-          "attribute float aSeed;",
-          "uniform float uTime;",
-          "uniform float uUnder;",
-          "uniform float uProj;",
-          "varying float vA;",
-          "void main() {",
-          "  vec3 p = position;",
-          "  p.x += sin(uTime * 0.25 + aSeed * 17.0) * 0.6;",
-          "  p.y += sin(uTime * 0.18 + aSeed * 29.0) * 0.4 + mod(aSeed * 9.0 + uTime * 0.05, 1.0) * 0.8;",
-          "  p.z += cos(uTime * 0.21 + aSeed * 11.0) * 0.6;",
-          "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
-          "  gl_Position = projectionMatrix * mv;",
-          "  float dist = max(-mv.z, 0.4);",
-          "  float sizeW = 0.016 + aSeed * 0.03;",
-          "  gl_PointSize = clamp(sizeW * uProj / dist, 1.0, 5.0);",
-          "  vA = uUnder * smoothstep(0.5, 2.2, dist) * (1.0 - smoothstep(24.0, 42.0, dist));",
-          "  vA *= (0.35 + 0.65 * fract(aSeed * 7.3)) * (0.55 + 0.45 * sin(uTime * (0.6 + aSeed * 1.4) + aSeed * 40.0));",
-          "}"
-        ].join("\n");
-        var MOTE_FRAG = [
-          "precision mediump float;",
-          "varying float vA;",
-          "void main() {",
-          "  vec2 c = gl_PointCoord - 0.5;",
-          "  float r = length(c);",
-          "  float a = 1.0 - smoothstep(0.06, 0.5, r);",
-          "  a *= a;",
-          "  vec3 col = mix(vec3(0.62, 0.88, 1.0), vec3(1.0, 0.93, 0.78), 0.35);",
-          "  gl_FragColor = vec4(col * a * vA, a * vA);",
-          "}"
-        ].join("\n");
-        var moteMat = new THREE.ShaderMaterial({
-          vertexShader: MOTE_VERT,
-          fragmentShader: MOTE_FRAG,
-          uniforms: {
-            uTime: { value: 0 },
-            uUnder: { value: 0 },
-            uProj: { value: 900 }
-          },
-          transparent: true,
-          depthTest: false,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        });
-        var motePoints = new THREE.Points(moteGeo, moteMat);
-        motePoints.frustumCulled = false;
-        motePoints.renderOrder = 5;
-        var moteGroup = new THREE.Group();
-        moteGroup.add(motePoints);
-        scene.add(moteGroup);
-
-        // ---------- Soft golden bokeh glints above the water near the camera ----------
-        var BOKEH_N = 46;
-        var rndB = seeded(731409);
-        var bokehPos = new Float32Array(BOKEH_N * 3);
-        var bokehSeed = new Float32Array(BOKEH_N);
-        for (var bi = 0; bi < BOKEH_N; bi++) {
-          var dd = 2.6 + Math.pow(rndB(), 1.5) * 22;
-          bokehPos[bi * 3] = dd * 0.30 + (rndB() - 0.5) * (0.9 + dd * 0.26);
-          bokehPos[bi * 3 + 1] = 0.12 + rndB() * 0.5;
-          bokehPos[bi * 3 + 2] = 24 - dd;
-          bokehSeed[bi] = rndB();
-        }
-        var bokehGeo = new THREE.BufferGeometry();
-        bokehGeo.setAttribute("position", new THREE.BufferAttribute(bokehPos, 3));
-        bokehGeo.setAttribute("aSeed", new THREE.BufferAttribute(bokehSeed, 1));
-        var BOKEH_VERT = [
-          "precision mediump float;",
-          "attribute float aSeed;",
-          "uniform float uTime;",
-          "uniform float uAbove;",
-          "uniform float uProj;",
-          "varying float vA;",
-          "varying float vSeed;",
-          "void main() {",
-          "  vec3 p = position;",
-          "  p.x += sin(uTime * 0.35 + aSeed * 21.0) * 1.1;",
-          "  p.y += sin(uTime * 0.6 + aSeed * 13.0) * 0.2;",
-          "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
-          "  gl_Position = projectionMatrix * mv;",
-          "  float dist = max(-mv.z, 0.6);",
-          "  float sizeW = 0.11 + aSeed * 0.42;",
-          "  gl_PointSize = clamp(sizeW * uProj / dist, 2.0, 64.0);",
-          "  vA = uAbove * smoothstep(1.2, 4.5, dist) * (1.0 - smoothstep(22.0, 34.0, dist));",
-          "  vA *= 0.3 + 0.7 * pow(0.5 + 0.5 * sin(uTime * (0.8 + aSeed * 2.0) + aSeed * 33.0), 2.0);",
-          "  vSeed = aSeed;",
-          "}"
-        ].join("\n");
-        var BOKEH_FRAG = [
-          "precision mediump float;",
-          "varying float vA;",
-          "varying float vSeed;",
-          "void main() {",
-          "  vec2 c = gl_PointCoord - 0.5;",
-          "  float r = length(c) * 2.0;",
-          "  float disc = 1.0 - smoothstep(0.18, 1.0, r);",
-          "  float rim = (1.0 - smoothstep(0.84, 1.0, r)) * smoothstep(0.52, 0.86, r);",
-          "  float a = pow(disc, 1.5) * 0.62 + rim * 0.30;",
-          "  vec3 col = mix(vec3(1.0, 0.72, 0.40), vec3(1.0, 0.88, 0.64), fract(vSeed * 5.1));",
-          "  gl_FragColor = vec4(col * a * vA, a * vA);",
-          "}"
-        ].join("\n");
-        var bokehMat = new THREE.ShaderMaterial({
-          vertexShader: BOKEH_VERT,
-          fragmentShader: BOKEH_FRAG,
-          uniforms: {
-            uTime: { value: 0 },
-            uAbove: { value: 1 },
-            uProj: { value: 900 }
-          },
-          transparent: true,
-          depthTest: false,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        });
-        var bokehPoints = new THREE.Points(bokehGeo, bokehMat);
-        bokehPoints.frustumCulled = false;
-        bokehPoints.renderOrder = 4;
-        scene.add(bokehPoints);
-
-        // ---------- Camera path ----------
-        var projScale = 900;
-        var tmpDir = new THREE.Vector3();
-        var tmpTarget = new THREE.Vector3();
-        var tmpSun = new THREE.Vector3();
-
-        function camHeightAt(p) {
-          if (p <= 0.13) return 2.6;
-          if (p <= ENTRY_P) return 2.6 * (1 - smoothstep(0.13, ENTRY_P, p));
-          var a = smoothstep(ENTRY_P, 0.27, p);
-          var b = Math.pow(clamp((p - 0.27) / 0.73, 0, 1), 1.4);
-          return -3.2 * a - 20.8 * b;
-        }
-
-        function render(t, p) {
-          var tt = t % 600;
-          var aspect = camera.aspect;
-          var tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-          var tanH = tanV * aspect;
-          var abovePitch = Math.atan(tanV * 0.36);
-          var baseYaw = sunAz - Math.atan(tanH * 0.44);
-
-          var camY = camHeightAt(p);
-          var bobFade = 1 - smoothstep(0.14, 0.19, p);
-          var bob = camY > 0
-            ? (Math.sin(t * 0.72) * 0.10 + Math.sin(t * 0.33) * 0.05) * bobFade
-            : Math.sin(t * 0.5) * 0.15;
-          var camYNow = camY + bob;
-
-          var k1 = smoothstep(ENTRY_P, 0.30, p);
-          var settle = smoothstep(0.44, 0.56, p);
-          var peakPitch = abovePitch + THREE.MathUtils.degToRad(22.5);
-          var deepPitch = abovePitch + THREE.MathUtils.degToRad(8.0);
-          var pitch = abovePitch + (peakPitch - abovePitch) * k1 * (1 - settle) + (deepPitch - abovePitch) * settle;
-
-          var sway = camY > 0 ? Math.sin(t * 0.21) * 0.24 : Math.sin(t * 0.17) * 0.18;
-          camera.position.set(sway, camYNow, 24);
-          var yaw = baseYaw + Math.sin(t * 0.11) * 0.012;
-          tmpDir.set(
-            Math.sin(yaw) * Math.cos(pitch),
-            Math.sin(pitch),
-            -Math.cos(yaw) * Math.cos(pitch)
-          );
-          tmpTarget.copy(camera.position).add(tmpDir);
-          camera.lookAt(tmpTarget);
-          camera.updateMatrixWorld(true);
-
-          var submerge = smoothstep(0.9, -0.8, camYNow);
-          var depthM = Math.max(0, -camYNow);
-
-          skyMesh.position.copy(camera.position);
-          skyMat.uniforms.uTime.value = tt;
-          skyMat.uniforms.uSubmerge.value = submerge;
-
-          // water colour deepens with depth (shared by dome + ocean fog via the same Color instance)
-          DEEP.copy(DEEP_NEAR).lerp(DEEP_FAR, clamp((depthM - 1.0) / 20.0, 0.0, 1.0));
-          oceanMat.uniforms.uTime.value = tt;
-          oceanMat.uniforms.uDepth.value = depthM;
-
-          // project the refracted sun direction to screen space for the god-rays
-          tmpSun.copy(camera.position).addScaledVector(SUN_HIGH, 120);
-          tmpSun.project(camera);
-          if (tmpSun.z < 1) {
-            overlayMat.uniforms.uSun.value.set(tmpSun.x * 0.5 + 0.5, tmpSun.y * 0.5 + 0.5);
-          }
-          overlayMat.uniforms.uTime.value = tt;
-          overlayMat.uniforms.uUnder.value = submerge;
-          overlayMat.uniforms.uEntry.value = Math.pow(Math.max(0, 1 - Math.abs(camYNow) / 1.15), 1.6);
-          overlayMat.uniforms.uDepth.value = depthM;
-          overlayMat.uniforms.uAspect.value = aspect;
-
-          moteMat.uniforms.uTime.value = tt;
-          moteMat.uniforms.uUnder.value = submerge;
-          moteMat.uniforms.uProj.value = projScale;
-          moteGroup.position.set(camera.position.x * 0.5, clamp(camYNow - 2.0, -24, -1.5), 24 - 13);
-
-          bokehMat.uniforms.uTime.value = tt;
-          bokehMat.uniforms.uAbove.value = 1 - smoothstep(0.15, 0.195, p);
-          bokehMat.uniforms.uProj.value = projScale;
-
-          renderer.clear();
-          renderer.render(scene, camera);
-          renderer.render(overlayScene, overlayCam);
-        }
-
-        function resize() {
-          var w = Math.max(1, window.innerWidth);
-          var h = Math.max(1, window.innerHeight);
-          var aspect = w / h;
-          camera.fov = aspect < 0.75 ? 52 : 48;
-          camera.aspect = aspect;
-          camera.updateProjectionMatrix();
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-          renderer.setSize(w, h);
-          projScale = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
-        }
-        resize();
-
-        function dispose() {
-          try {
-            renderer.dispose();
-            if (renderer.forceContextLoss) renderer.forceContextLoss();
-          } catch (_) {}
-          if (renderer.domElement && renderer.domElement.parentNode) {
-            renderer.domElement.parentNode.removeChild(renderer.domElement);
-          }
-        }
-
-        wrap.appendChild(renderer.domElement);
-        return { render: render, resize: resize, dispose: dispose, canvas: renderer.domElement };
-      }
-
-      // =====================================================================
-      //  2D canvas fallback (no WebGL in mobile WebView / disabled GPU)
-      // =====================================================================
-      function create2DScene() {
-        var canvas, ctx;
-        try {
-          canvas = document.createElement("canvas");
-          ctx = canvas.getContext("2d", { alpha: false }) || canvas.getContext("2d");
-        } catch (err) {
-          ctx = null;
-        }
-        if (!ctx) return null;
-        canvas.setAttribute("aria-hidden", "true");
-        wrap.appendChild(canvas);
-
-        var w = 0, h = 0, dpr = 1;
-        function resize() {
-          dpr = Math.min(window.devicePixelRatio || 1, 2);
-          w = Math.max(1, window.innerWidth);
-          h = Math.max(1, window.innerHeight);
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-        resize();
-        window.addEventListener("resize", resize);
-
-        var TAU = Math.PI * 2;
-        function rnd(i, k) {
-          var x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-          return x - Math.floor(x);
-        }
-        var clouds = [];
-        for (var i = 0; i < 16; i++) {
-          clouds.push({ x: rnd(i, 1), y: 0.05 + rnd(i, 2) * 0.36, r: 0.07 + rnd(i, 3) * 0.13, sp: 0.3 + rnd(i, 4) * 0.8, ph: rnd(i, 5) * TAU, warm: rnd(i, 11) });
-        }
-        var glints = [];
-        for (i = 0; i < 110; i++) {
-          glints.push({ u: rnd(i, 6), v: Math.pow(rnd(i, 7), 1.3), sp: 0.6 + rnd(i, 8) * 1.8, ph: rnd(i, 9) * TAU, sz: 0.5 + rnd(i, 10) });
-        }
-        var bokehs = [];
-        for (i = 0; i < 9; i++) {
-          bokehs.push({ x: rnd(i, 12), y: 0.82 + rnd(i, 13) * 0.16, r: 5 + rnd(i, 14) * 15, ph: rnd(i, 15) * TAU });
-        }
-        var motes = [];
-        for (i = 0; i < 64; i++) {
-          motes.push({ x: rnd(i, 16), y: rnd(i, 17), r: 0.6 + rnd(i, 18) * 1.5, sp: 0.15 + rnd(i, 19) * 0.35, ph: rnd(i, 20) * TAU });
-        }
-        var caustics = [];
-        for (i = 0; i < 130; i++) {
-          caustics.push({ x: rnd(i, 21), y: Math.pow(rnd(i, 22), 1.5), rx: 6 + rnd(i, 23) * 34, ry: 1 + rnd(i, 24) * 3.2, ph: rnd(i, 25) * TAU, sp: 0.5 + rnd(i, 26) * 1.4, hot: rnd(i, 27) });
-        }
-
-        function drawSurface(t, p) {
-          var k = clamp((p - 0.1) / 0.1, 0, 1);
-          var horizon = h * (0.60 - 0.20 * k);
-          var sunX = w * 0.72;
-          var sunY = horizon - h * 0.028;
-
-          var g = ctx.createLinearGradient(0, 0, 0, Math.max(horizon, 1));
-          g.addColorStop(0, "#4d86b8");
-          g.addColorStop(0.5, "#7eaed4");
-          g.addColorStop(0.86, "#b8d7eb");
-          g.addColorStop(1, "#f1d3a8");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, w, Math.max(horizon, 0) + 1);
-
-          g = ctx.createLinearGradient(0, horizon - h * 0.26, 0, horizon);
-          g.addColorStop(0, "rgba(250, 205, 148, 0)");
-          g.addColorStop(1, "rgba(252, 206, 148, 0.62)");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, horizon - h * 0.26, w, h * 0.26 + 1);
-
-          for (var c = 0; c < clouds.length; c++) {
-            var cl = clouds[c];
-            var cx = (((cl.x * (w + 420) + t * 5.5 * cl.sp) % (w + 420)) + (w + 420)) % (w + 420) - 210;
-            var cy = cl.y * horizon + Math.sin(t * 0.12 + cl.ph) * 3;
-            var rx = cl.r * Math.min(w, h * 1.6);
-            var dist = clamp(Math.abs(cx - sunX) / (w * 0.55), 0, 1);
-            var warm = clamp(1.15 - dist * 1.25, 0, 1) * 0.7 + cl.warm * 0.3;
-            var cr = Math.round(lerp(238, 255, warm));
-            var cg = Math.round(lerp(238, 224, warm));
-            var cb = Math.round(lerp(246, 188, warm));
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.scale(1, 0.34);
-            var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-            rg.addColorStop(0, "rgba(" + cr + "," + cg + "," + cb + "," + (0.34 + 0.3 * warm).toFixed(2) + ")");
-            rg.addColorStop(0.55, "rgba(" + cr + "," + cg + "," + cb + ",0.16)");
-            rg.addColorStop(1, "rgba(" + cr + "," + cg + "," + cb + ",0)");
-            ctx.fillStyle = rg;
-            ctx.beginPath();
-            ctx.arc(0, 0, rx, 0, TAU);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          var sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, Math.max(w, h) * 0.42);
-          sg.addColorStop(0, "rgba(255, 244, 220, 0.85)");
-          sg.addColorStop(0.08, "rgba(255, 220, 160, 0.55)");
-          sg.addColorStop(0.3, "rgba(255, 198, 128, 0.18)");
-          sg.addColorStop(1, "rgba(255, 198, 128, 0)");
-          ctx.fillStyle = sg;
-          ctx.fillRect(0, 0, w, Math.max(horizon, 1) + h * 0.1);
-          var sunR = Math.max(10, w * 0.016);
-          var sg2 = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR * 3.2);
-          sg2.addColorStop(0, "rgba(255, 252, 240, 1)");
-          sg2.addColorStop(0.32, "rgba(255, 246, 222, 0.96)");
-          sg2.addColorStop(0.5, "rgba(255, 226, 170, 0.55)");
-          sg2.addColorStop(1, "rgba(255, 210, 140, 0)");
-          ctx.fillStyle = sg2;
-          ctx.beginPath();
-          ctx.arc(sunX, sunY, sunR * 3.2, 0, TAU);
-          ctx.fill();
-
-          g = ctx.createLinearGradient(0, horizon - 14, 0, horizon + 14);
-          g.addColorStop(0, "rgba(255, 230, 190, 0)");
-          g.addColorStop(0.5, "rgba(255, 233, 196, 0.65)");
-          g.addColorStop(1, "rgba(255, 233, 196, 0)");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, horizon - 14, w, 28);
-
-          g = ctx.createLinearGradient(0, horizon, 0, h);
-          g.addColorStop(0, "#4b86a2");
-          g.addColorStop(0.08, "#2a6584");
-          g.addColorStop(0.32, "#154a66");
-          g.addColorStop(0.7, "#0c334e");
-          g.addColorStop(1, "#082234");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, horizon, w, h - horizon + 1);
-
-          for (var layer = 0; layer < 8; layer++) {
-            var f = (layer + 1) / 8;
-            var base = horizon + (h - horizon) * Math.pow(f, 1.75);
-            var amp = 1.2 + f * 9;
-            var wl = 46 + f * 190;
-            var sp = (0.5 + f * 0.7) * (layer % 2 ? -1 : 1);
-            ctx.beginPath();
-            ctx.moveTo(0, h + 2);
-            for (var x = 0; x <= w + 12; x += 12) {
-              var yy = base + Math.sin(x / wl + t * sp + layer * 1.7) * amp + Math.sin(x / (wl * 0.46) - t * sp * 1.4 + layer) * amp * 0.42;
-              ctx.lineTo(x, yy);
-            }
-            ctx.lineTo(w, h + 2);
-            ctx.closePath();
-            var topC = [44 + layer * 3, 104 - layer * 3, 128 - layer * 2];
-            var botC = [10 + layer, 44 + layer, 64 + layer];
-            var wg = ctx.createLinearGradient(0, base - amp, 0, Math.min(h, base + (h - horizon) * 0.22 + 20));
-            wg.addColorStop(0, "rgba(" + topC[0] + "," + topC[1] + "," + topC[2] + ",0.55)");
-            wg.addColorStop(0.4, "rgba(" + botC[0] + "," + botC[1] + "," + botC[2] + ",0.72)");
-            wg.addColorStop(1, "rgba(" + botC[0] + "," + botC[1] + "," + botC[2] + ",0)");
-            ctx.fillStyle = wg;
-            ctx.fill();
-          }
-
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          for (var gi = 0; gi < glints.length; gi++) {
-            var q = glints[gi];
-            var gy = horizon + 2 + (h - horizon) * Math.pow(q.v, 1.65);
-            var spread = w * (0.015 + q.v * 0.15);
-            var gx = sunX + (q.u * 2 - 1) * spread + Math.sin(t * 1.1 + q.ph) * (4 + q.v * 14);
-            var tw = Math.pow(0.5 + 0.5 * Math.sin(t * q.sp * 2.2 + q.ph), 3);
-            var alpha = tw * (0.55 - q.v * 0.32);
-            var lw = (1.0 + q.v * 8) * q.sz;
-            var lh = 0.7 + q.v * 1.8;
-            ctx.fillStyle = "rgba(255, 226, 168," + alpha.toFixed(3) + ")";
-            ctx.beginPath();
-            ctx.ellipse(gx, gy, lw, lh, 0, 0, TAU);
-            ctx.fill();
-          }
-          for (var bk = 0; bk < bokehs.length; bk++) {
-            var b = bokehs[bk];
-            var bx = sunX + (b.x - 0.7) * w * 0.62 + Math.sin(t * 0.5 + b.ph) * 5;
-            var by = h * b.y + Math.cos(t * 0.4 + b.ph) * 4;
-            var br = b.r * (0.55 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.2 + b.ph), 2));
-            var bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-            bg.addColorStop(0, "rgba(255, 226, 172, 0.22)");
-            bg.addColorStop(0.55, "rgba(255, 212, 144, 0.14)");
-            bg.addColorStop(1, "rgba(255, 205, 130, 0)");
-            ctx.fillStyle = bg;
-            ctx.beginPath();
-            ctx.arc(bx, by, br, 0, TAU);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        function drawUnderwater(t, p) {
-          var kd = clamp((p - ENTRY_P) / (1 - ENTRY_P), 0, 1);
-          var sunX = w * 0.72;
-          var sunY = h * 0.17;
-
-          var g = ctx.createLinearGradient(0, 0, 0, h);
-          g.addColorStop(0, "#14617f");
-          g.addColorStop(0.42, "#0d5678");
-          g.addColorStop(0.78, "#083a58");
-          g.addColorStop(1, "#052a42");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, w, h);
-
-          ctx.save();
-          ctx.translate(sunX, sunY);
-          ctx.scale(1, 0.52);
-          var wg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.62);
-          wg.addColorStop(0, "rgba(255, 246, 220, 0.92)");
-          wg.addColorStop(0.10, "rgba(232, 248, 253, 0.78)");
-          wg.addColorStop(0.30, "rgba(158, 220, 238, 0.50)");
-          wg.addColorStop(0.60, "rgba(74, 168, 200, 0.26)");
-          wg.addColorStop(1, "rgba(20, 96, 128, 0)");
-          ctx.fillStyle = wg;
-          ctx.beginPath();
-          ctx.arc(0, 0, w * 0.62, 0, TAU);
-          ctx.fill();
-          ctx.restore();
-
-          for (var i = 0; i < caustics.length; i++) {
-            var c = caustics[i];
-            var cx = c.x * w;
-            var cy = c.y * h * 0.5;
-            var tw = Math.pow(0.5 + 0.5 * Math.sin(t * c.sp * 1.6 + c.ph), 2);
-            var prox = clamp(1 - Math.hypot(cx - sunX, (cy - sunY) * 1.7) / (w * 0.62), 0, 1);
-            var alpha = (0.08 + 0.42 * tw) * (0.35 + 0.65 * prox);
-            var warm = prox * prox;
-            var cg = Math.round(lerp(240, 234, warm));
-            var cb = Math.round(lerp(255, 196, warm));
-            ctx.fillStyle = "rgba(215," + cg + "," + cb + "," + alpha.toFixed(3) + ")";
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, c.rx * (0.6 + c.hot * 0.8), c.ry, Math.sin(c.ph) * 0.3, 0, TAU);
-            ctx.fill();
-          }
-
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          var rayA = Math.max(0.04, 0.22 * (1 - kd * 0.55));
-          for (var r = 0; r < 9; r++) {
-            var ang = -0.42 + (r / 8) * 0.84 + Math.sin(t * 0.18 + r * 1.3) * 0.035;
-            var len = h * (0.95 + (r % 3) * 0.14);
-            var w0 = Math.max(8, w * 0.014);
-            var w1 = w * (0.07 + (r % 3) * 0.035);
-            ctx.save();
-            ctx.translate(sunX + Math.sin(r * 2.1) * w * 0.04, sunY + h * 0.04);
-            ctx.rotate(Math.PI + ang);
-            var rg = ctx.createLinearGradient(0, 0, 0, len);
-            rg.addColorStop(0, "rgba(214, 244, 255," + (rayA * 1.25).toFixed(3) + ")");
-            rg.addColorStop(0.35, "rgba(160, 224, 244," + (rayA * 0.55).toFixed(3) + ")");
-            rg.addColorStop(1, "rgba(120, 200, 230, 0)");
-            ctx.fillStyle = rg;
-            ctx.beginPath();
-            ctx.moveTo(-w0, 0);
-            ctx.lineTo(w0, 0);
-            ctx.lineTo(w1, len);
-            ctx.lineTo(-w1, len);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-          }
-          var bg2 = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, w * 0.2);
-          bg2.addColorStop(0, "rgba(255, 248, 228, " + (0.85 * (1 - kd * 0.5)).toFixed(3) + ")");
-          bg2.addColorStop(0.3, "rgba(255, 226, 168, " + (0.4 * (1 - kd * 0.5)).toFixed(3) + ")");
-          bg2.addColorStop(1, "rgba(255, 214, 150, 0)");
-          ctx.fillStyle = bg2;
-          ctx.beginPath();
-          ctx.arc(sunX, sunY, w * 0.2, 0, TAU);
-          ctx.fill();
-          ctx.restore();
-
-          for (var m = 0; m < motes.length; m++) {
-            var mo = motes[m];
-            var yy = (((mo.y - t * 0.006 * mo.sp) % 1) + 1) % 1 * h;
-            var xx = mo.x * w + Math.sin(t * mo.sp * 2 + mo.ph) * 12;
-            var twm = 0.45 + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(t * (0.7 + mo.sp * 2) + mo.ph), 2);
-            ctx.fillStyle = "rgba(196, 234, 252," + (twm * 0.55).toFixed(3) + ")";
-            ctx.beginPath();
-            ctx.arc(xx, yy, mo.r, 0, TAU);
-            ctx.fill();
-          }
-
-          if (kd > 0.05) {
-            ctx.fillStyle = "rgba(4, 28, 46," + (kd * 0.42).toFixed(3) + ")";
-            ctx.fillRect(0, 0, w, h);
-          }
-          var vg = ctx.createRadialGradient(w * 0.52, h * 0.3, Math.min(w, h) * 0.18, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-          vg.addColorStop(0, "rgba(0,0,0,0)");
-          vg.addColorStop(1, "rgba(2, 14, 26," + (0.28 + kd * 0.32).toFixed(3) + ")");
-          ctx.fillStyle = vg;
-          ctx.fillRect(0, 0, w, h);
-        }
-
-        function render(t, p) {
-          var sub = smoothstep(0.182, 0.225, p);
-          drawSurface(t, p);
-          if (sub > 0.002) {
-            ctx.save();
-            ctx.globalAlpha = sub;
-            drawUnderwater(t, p);
-            ctx.restore();
-          }
-          var entry = Math.pow(Math.max(0, 1 - Math.abs(p - ENTRY_P) / 0.022), 1.5);
-          if (entry > 0.01) {
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            var fg = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.6);
-            fg.addColorStop(0, "rgba(190, 232, 244," + (0.34 * entry).toFixed(3) + ")");
-            fg.addColorStop(1, "rgba(190, 232, 244, 0)");
-            ctx.fillStyle = fg;
-            ctx.fillRect(0, 0, w, h);
-            ctx.restore();
-          }
-        }
-
-        function dispose() {
-          window.removeEventListener("resize", resize);
-          if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-        }
-
-        return { render: render, resize: resize, dispose: dispose };
-      }
-
-      function supportsWebGL() {
-        try {
-          var c = document.createElement("canvas");
-          return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl") || c.getContext("experimental-webgl")));
-        } catch (err) {
-          return false;
-        }
-      }
-
-      // ---------------- Pick renderer: WebGL first, 2D canvas if unavailable ----------------
-      var renderer = null;
-      var source = "none";
-
-      try {
-        if (typeof THREE === "undefined") throw new Error("Three.js 未加载");
-        if (!supportsWebGL()) throw new Error("WebGL 不可用");
-        renderer = createWebGLScene();
-        source = "webgl";
-      } catch (err) {
-        console.warn("[ocean] WebGL 初始化失败，切换到 2D 备选海洋画面：", err && err.message ? err.message : err);
-        renderer = null;
-        source = "none";
-      }
-
-      function use2DFallback() {
-        if (renderer && renderer.dispose) {
-          try { renderer.dispose(); } catch (_) {}
-        }
-        renderer = null;
-        try {
-          renderer = create2DScene();
-        } catch (err2) {
-          console.warn("[ocean] 2D 备选画面初始化失败：", err2);
-          renderer = null;
-        }
-        source = renderer ? "canvas2d" : "none";
-        root.dataset.oceanRenderer = source;
-        root.classList.remove("ocean-boot");
-      }
-
-      if (!renderer) use2DFallback();
-      root.dataset.oceanRenderer = source;
-      if (source !== "none") root.classList.remove("ocean-boot");
-
-      if (renderer && source === "webgl" && renderer.canvas) {
-        renderer.canvas.addEventListener("webglcontextlost", function (e) {
-          e.preventDefault();
-          console.warn("[ocean] WebGL 上下文丢失，切换到 2D 备选海洋画面");
-          use2DFallback();
-        }, false);
-      }
-
-      window.addEventListener("resize", function () {
-        if (renderer && renderer.resize) renderer.resize();
-      });
-
-      // ---------------- Render loop ----------------
+      // ---------------- Main loop ----------------
       var t0 = performance.now();
-      var frameBroken = 0;
-
-      function animate() {
+      var lastFrame = t0;
+      function animate(now) {
         requestAnimationFrame(animate);
-        var t = (performance.now() - t0) / 1000;
-        var p = diveState.progress;
+        var dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+        lastFrame = now;
+        var t = (now - t0) / 1000;
+        var p = clamp(diveState.progress, 0, 1);
+
+        if (!underBooted && p > 0.03) bootUnder();
 
         updateChrome(p);
-
-        if (!renderer) return;
-        try {
-          renderer.render(t, p);
-          frameBroken = 0;
-        } catch (err) {
-          frameBroken++;
-          if (frameBroken >= 1 && source === "webgl") {
-            console.warn("[ocean] WebGL 渲染异常，切换到 2D 备选海洋画面：", err);
-            use2DFallback();
-          } else if (source === "canvas2d") {
-            console.warn("[ocean] 2D 画面渲染异常：", err);
-          }
-        }
+        updateBackdrop(p);
+        drawMotes(t, dt);
       }
-
-      animate();
+      updateChrome(0);
+      updateBackdrop(0);
+      requestAnimationFrame(animate);
     })();
   </script>
 </body>
